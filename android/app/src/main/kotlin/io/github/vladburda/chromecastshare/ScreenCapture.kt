@@ -45,6 +45,7 @@ class ScreenCapture(
     private var painter: FramePainter? = null
     private var display: VirtualDisplay? = null
     private var frame = 0L
+    private var segment = -1L
     private var startedAt = 0L
 
     @Volatile
@@ -94,7 +95,9 @@ class ScreenCapture(
     private fun draw() {
         if (stopped) return
         guarded {
-            if (frame % KEY_FRAME_EVERY == 0L) {
+            // Compared by segment and not by frame, because a slow phone skips frames.
+            if (frame / KEY_FRAME_EVERY != segment) {
+                segment = frame / KEY_FRAME_EVERY
                 codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
             }
             painter?.paint(System.nanoTime())
