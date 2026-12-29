@@ -62,14 +62,18 @@ class CaptureTest {
         }
         assertEquals(listOf(MediaFormat.MIMETYPE_VIDEO_AVC, MediaFormat.MIMETYPE_AUDIO_AAC), tracks)
 
-        val picture = MediaMetadataRetriever().run {
+        val colours = MediaMetadataRetriever().run {
             setDataSource(file.path)
-            checkNotNull(getFrameAtTime(3_000_000)).also { release() }
+            // Not at the very start, where the screen is still opening.
+            val times = 2..seconds.sum().toInt() - 1
+            times.map { second ->
+                val picture = checkNotNull(getFrameAtTime(second * 1_000_000L))
+                picture.getPixel(picture.width / 2, picture.height / 2)
+            }.also { release() }
         }
-        val centre = picture.getPixel(picture.width / 2, picture.height / 2)
         assertTrue(
-            "The middle of the picture is #%08x".format(centre),
-            Color.green(centre) > 180 && Color.red(centre) < 90 && Color.blue(centre) < 90,
+            "The middle of the picture is " + colours.joinToString { "#%08x".format(it) },
+            colours.all { Color.green(it) > 180 && Color.red(it) < 90 && Color.blue(it) < 90 },
         )
         context.stopService(Intent(context, CaptureTestService::class.java))
     }

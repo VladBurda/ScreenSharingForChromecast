@@ -23,6 +23,10 @@ class FramePainter(output: Surface, private val size: Size) {
     private val matrixLocation: Int
     private var painted = false
 
+    // OpenGL keeps only the address. As a local variable the memory would be freed while in use.
+    private val corners =
+        ByteBuffer.allocateDirect(CORNERS.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+
     /** Whatever is drawn here appears in the next painted frame. */
     val input: Surface
 
@@ -61,7 +65,6 @@ class FramePainter(output: Surface, private val size: Size) {
         GLES20.glUseProgram(program)
         matrixLocation = GLES20.glGetUniformLocation(program, "matrix")
 
-        val corners = ByteBuffer.allocateDirect(CORNERS.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
         corners.put(CORNERS).position(0)
         val position = GLES20.glGetAttribLocation(program, "position")
         GLES20.glEnableVertexAttribArray(position)
