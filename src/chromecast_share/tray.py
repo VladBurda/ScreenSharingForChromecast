@@ -56,6 +56,12 @@ class TrayApp:
             item(
                 "Share sound", lambda: self._toggle_audio(), checked=lambda _: self.settings.audio
             ),
+            item(
+                "Mute this PC while sharing",
+                lambda: self._toggle_mute(),
+                checked=lambda _: self.settings.mute_pc,
+                enabled=lambda _: self.settings.audio,
+            ),
             menu.SEPARATOR,
             item("Exit", lambda: self.quit()),
         )
@@ -101,6 +107,10 @@ class TrayApp:
 
     def _toggle_audio(self) -> None:
         self.settings.audio = not self.settings.audio
+        self._apply()
+
+    def _toggle_mute(self) -> None:
+        self.settings.mute_pc = not self.settings.mute_pc
         self._apply()
 
     def _select(self, name: str) -> None:

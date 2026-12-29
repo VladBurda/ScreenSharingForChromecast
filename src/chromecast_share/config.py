@@ -25,6 +25,7 @@ class Settings:
     segment_seconds: float = 1.0  # length of one piece of video; shorter means less delay
     live_delay: float = 0.0  # seconds the TV stays behind the newest piece; 0 lets it decide
     audio: bool = True
+    mute_pc: bool = True  # silence the PC while the TV plays its sound
     audio_offset_ms: int = 0  # positive values play the sound later
 
     @classmethod

@@ -12,6 +12,8 @@ import logging
 import sys
 from dataclasses import dataclass
 
+from .com import RELEASE, Guid, call
+
 log = logging.getLogger(__name__)
 
 
@@ -62,15 +64,6 @@ def list_monitors() -> list[Monitor]:
             set_context(previous)
 
 
-class _Guid(ctypes.Structure):
-    _fields_ = [
-        ("a", ctypes.c_uint32),
-        ("b", ctypes.c_uint16),
-        ("c", ctypes.c_uint16),
-        ("d", ctypes.c_ubyte * 8),
-    ]
-
-
 class _OutputDesc(ctypes.Structure):
     _fields_ = [
         ("name", ctypes.c_wchar * 32),
@@ -84,23 +77,9 @@ class _OutputDesc(ctypes.Structure):
     ]
 
 
-# IDXGIFactory1 {770aae78-f26f-4dba-a829-253c83d1b387}
-_FACTORY1 = _Guid(
-    0x770AAE78,
-    0xF26F,
-    0x4DBA,
-    (ctypes.c_ubyte * 8)(0xA8, 0x29, 0x25, 0x3C, 0x83, 0xD1, 0xB3, 0x87),
-)
+_FACTORY1 = Guid.parse("770aae78-f26f-4dba-a829-253c83d1b387")  # IDXGIFactory1
 # Positions in the COM method tables.
-_RELEASE, _ENUM_OUTPUTS, _GET_DESC, _ENUM_ADAPTERS1 = 2, 7, 7, 12
-
-
-def _call(obj: ctypes.c_void_p, index: int, *args: tuple) -> int:
-    """Call COM method number `index`; `args` are (type, value) pairs."""
-    table = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
-    types = [t for t, _ in args]
-    method = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, *types)(table[index])
-    return method(obj, *(v for _, v in args))
+_ENUM_OUTPUTS, _GET_DESC, _ENUM_ADAPTERS1 = 7, 7, 12
 
 
 def _children(parent: ctypes.c_void_p, method: int):
@@ -109,12 +88,12 @@ def _children(parent: ctypes.c_void_p, method: int):
     while True:
         child = ctypes.c_void_p()
         out = (ctypes.POINTER(ctypes.c_void_p), ctypes.byref(child))
-        if _call(parent, method, (ctypes.c_uint, index), out) < 0:
+        if call(parent, method, (ctypes.c_uint, index), out) < 0:
             return  # DXGI_ERROR_NOT_FOUND: past the last one
         try:
             yield index, child
         finally:
-            _call(child, _RELEASE)
+            call(child, RELEASE)
         index += 1
 
 
@@ -128,7 +107,7 @@ def _dxgi_monitors() -> list[Monitor]:
             for number, output in _children(adapter, _ENUM_OUTPUTS):
                 desc = _OutputDesc()
                 ref = (ctypes.POINTER(_OutputDesc), ctypes.byref(desc))
-                if _call(output, _GET_DESC, ref) < 0 or not desc.attached:
+                if call(output, _GET_DESC, ref) < 0 or not desc.attached:
                     continue
                 found.append(
                     Monitor(
@@ -141,5 +120,5 @@ def _dxgi_monitors() -> list[Monitor]:
                     )
                 )
     finally:
-        _call(factory, _RELEASE)
+        call(factory, RELEASE)
     return found

@@ -93,6 +93,7 @@ the menu. You can also create it yourself with only the fields you need:
 | `segment_seconds` | `1.0` | Length of one piece of video. `0.5` lowers the delay a little |
 | `live_delay` | `0` | Experimental: seconds the TV stays behind the newest piece. `0` lets the TV decide |
 | `audio` | `true` | Share the system sound |
+| `mute_pc` | `true` | Silence the PC while the TV plays its sound |
 | `audio_offset_ms` | `0` | Raise it if the sound is ahead of the picture |
 
 ## Development

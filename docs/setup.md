@@ -47,6 +47,8 @@ Right-click the icon near the clock. If you do not see it, press the **^** arrow
 - **TV box:** press *Search again*, then pick yours. Needed only when there are several.
 - **Screen:** which monitor to share.
 - **Share sound:** turn it off to send only the picture.
+- **Mute this PC while sharing:** on by default, because the PC would play the same sound a few
+  seconds before the TV. The sound comes back when sharing stops.
 
 ## If something does not work
 

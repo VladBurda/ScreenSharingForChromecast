@@ -60,7 +60,9 @@ class Stream:
 
         feeder = None
         if settings.audio:
-            feeder = self._open_sound(source or LoopbackSource)
+            feeder = self._open_sound(
+                source or (lambda: LoopbackSource(mute_output=settings.mute_pc))
+            )
 
         app_dir().mkdir(parents=True, exist_ok=True)
         cmd = build_command(ffmpeg, capture, encoder, settings, out_dir, feeder, monitor)

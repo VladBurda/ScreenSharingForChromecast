@@ -14,6 +14,8 @@ import time
 from collections.abc import Callable
 from typing import Protocol
 
+from .volume import OutputMute
+
 log = logging.getLogger(__name__)
 
 SAMPLE_BYTES = 2  # signed 16-bit
@@ -75,7 +77,9 @@ class AudioSource(Protocol):
 class LoopbackSource:
     """What the default Windows output device is playing."""
 
-    def __init__(self) -> None:
+    def __init__(self, mute_output: bool = False) -> None:
+        self._mute_output = mute_output
+        self._mute: OutputMute | None = None
         import pyaudiowpatch as pyaudio
 
         self._pyaudio = pyaudio
@@ -103,8 +107,20 @@ class LoopbackSource:
             frames_per_buffer=self.rate // 100,
             stream_callback=callback,
         )
+        if self._mute_output:
+            try:
+                self._mute = OutputMute()
+                self._mute.mute()
+            except OSError as err:
+                log.warning("The PC keeps playing the sound too: %s", err)
 
     def stop(self) -> None:
+        if self._mute is not None:
+            try:
+                self._mute.close()
+            except OSError as err:
+                log.warning("Could not switch the sound of the PC back on: %s", err)
+            self._mute = None
         if self._stream is not None:
             self._stream.close()
             self._stream = None

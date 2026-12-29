@@ -5,6 +5,7 @@
 | `encoder.py` | Captures the screen and writes H.264/AAC HLS with ffmpeg | Windows |
 | `monitors.py` | Lists the displays | Windows |
 | `audio.py` | Captures system sound and keeps it on the clock | Windows |
+| `volume.py`, `com.py` | Silence the PC while the TV plays | Windows |
 | `server.py` | Serves the HLS files | nothing |
 | `cast.py` | Finds the box and tells it what to play | pychromecast |
 | `session.py` | Runs the parts in order and cleans up | the modules above |
