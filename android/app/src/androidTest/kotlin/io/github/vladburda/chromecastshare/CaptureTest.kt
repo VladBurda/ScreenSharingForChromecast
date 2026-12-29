@@ -2,10 +2,8 @@ package io.github.vladburda.chromecastshare
 
 import android.Manifest
 import android.content.Intent
-import android.graphics.Color
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import android.media.MediaMetadataRetriever
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -19,7 +17,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The real capture and encoders of Android, with this test in the place of the TV box. */
+/**
+ * The real capture and encoders of Android, with this test in the place of the TV box.
+ *
+ * It leaves a recording behind, and .github/scripts/android-capture-test.sh checks with ffmpeg
+ * that it shows the green screen and contains the tone.
+ */
 @RunWith(AndroidJUnit4::class)
 class CaptureTest {
     @get:Rule
@@ -62,19 +65,6 @@ class CaptureTest {
         }
         assertEquals(listOf(MediaFormat.MIMETYPE_VIDEO_AVC, MediaFormat.MIMETYPE_AUDIO_AAC), tracks)
 
-        val colours = MediaMetadataRetriever().run {
-            setDataSource(file.path)
-            // Not at the very start, where the screen is still opening.
-            val times = 2..seconds.sum().toInt() - 1
-            times.map { second ->
-                val picture = checkNotNull(getFrameAtTime(second * 1_000_000L))
-                picture.getPixel(picture.width / 2, picture.height / 2)
-            }.also { release() }
-        }
-        assertTrue(
-            "The middle of the picture is " + colours.joinToString { "#%08x".format(it) },
-            colours.all { Color.green(it) > 180 && Color.red(it) < 90 && Color.blue(it) < 90 },
-        )
         context.stopService(Intent(context, CaptureTestService::class.java))
     }
 }
