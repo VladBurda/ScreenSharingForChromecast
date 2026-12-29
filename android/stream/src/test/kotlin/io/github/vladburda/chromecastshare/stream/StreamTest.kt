@@ -139,6 +139,17 @@ class StreamTest {
     }
 
     @Test
+    fun `an IPv6 address stands in brackets`() {
+        val server = StreamServer(InetAddress.getByName("::1")) { "text".toByteArray() }
+        server.start()
+        try {
+            assertEquals("text", URI(server.url("a.mp4")).toURL().readText())
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
     fun `sound joins without gaps between segments`() {
         val stream = LiveStream(withAudio = true, bitrate = 8_000_000)
         feed(stream, withAudio = true)

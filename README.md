@@ -8,6 +8,8 @@ the program uses the Chromecast (Google Cast) receiver that is already built int
 
 **Setup guide: [English](docs/setup.md) · [Українською](docs/setup.uk.md)**
 
+**Android app (new, not yet tried on a TV): [English](docs/android.md) · [Українською](docs/android.uk.md)**
+
 > Status: early version. Picture and sound work on a Mi Box 4. Other devices have not been
 > tried yet.
 

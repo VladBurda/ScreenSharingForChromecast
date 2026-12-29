@@ -43,12 +43,17 @@ position that the box reports:
 The contract above carries over. The Python code does not run in a mobile app, so capture
 and the user interface have to be written natively.
 
-| Part | Android | iOS |
+| Part | Android, in `android/` | iOS, planned |
 | --- | --- | --- |
-| Screen | `MediaProjection` | ReplayKit broadcast extension |
+| Screen | `ScreenCapture.kt`: `MediaProjection` | ReplayKit broadcast extension |
+| Sound | `SoundCapture.kt`: playback capture | ReplayKit broadcast extension |
 | Encoding | `MediaCodec` | VideoToolbox |
-| Finding and controlling the box | Google Cast SDK | Google Cast SDK |
-| HLS files and HTTP server | same behaviour as `server.py` | same behaviour as `server.py` |
+| Finding and controlling the box | `TvPlayer.kt`: Google Cast SDK | Google Cast SDK |
+| HLS files and HTTP server | the `stream` module | same behaviour as `server.py` |
+
+On Android the segments are written by our own code and stay in memory, so no ffmpeg is
+needed. Android sends a new picture only when the screen changes, so `FramePainter.kt` repeats
+the last one 30 times per second. Otherwise a still screen would stop the stream.
 
 iOS is the harder one, because screen capture runs in a separate extension process with
 tight memory limits.

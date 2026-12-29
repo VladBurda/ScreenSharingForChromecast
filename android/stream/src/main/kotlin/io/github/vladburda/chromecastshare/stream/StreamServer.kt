@@ -3,6 +3,7 @@ package io.github.vladburda.chromecastshare.stream
 import java.io.BufferedOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -23,7 +24,11 @@ class StreamServer(private val bind: InetAddress, private val file: (String) -> 
     private val listener = ServerSocket(0, 50, bind)
     private val connections: MutableSet<Socket> = Collections.newSetFromMap(ConcurrentHashMap())
 
-    fun url(name: String) = "http://${bind.hostAddress}:${listener.localPort}/$token/$name"
+    fun url(name: String): String {
+        val address = checkNotNull(bind.hostAddress).substringBefore('%')
+        val host = if (bind is Inet6Address) "[$address]" else address
+        return "http://$host:${listener.localPort}/$token/$name"
+    }
 
     fun start() {
         thread(name = "hls-server", isDaemon = true) {
