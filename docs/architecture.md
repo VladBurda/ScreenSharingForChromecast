@@ -23,7 +23,7 @@ sender, on any platform, has to do the same four things:
 4. Launch the default receiver and load the playlist as `application/x-mpegURL` with the
    stream type `LIVE`.
 
-Stream format: MPEG-TS segments of 1 second, each starting with a key frame, H.264 without
+Stream format: MPEG-TS segments of half a second, each starting with a key frame, H.264 without
 B-frames at up to 1080p, and stereo AAC at 48 kHz.
 
 ## Mobile versions

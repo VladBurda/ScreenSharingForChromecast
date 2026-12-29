@@ -53,7 +53,7 @@ sharing reconnects the TV box, which takes a few seconds.
 
 The tray icon is grey when idle, orange while connecting and red while sharing.
 
-Expect a delay of several seconds. Picture and sound are delayed together, so films and
+Expect a delay of about 7 seconds (estimated on a Mi Box 4). Picture and sound are delayed together, so films and
 presentations work well and games do not.
 
 ## How it works
@@ -90,8 +90,7 @@ the menu. You can also create it yourself with only the fields you need:
 | `max_height` | `1080` | Larger screens are scaled down to this height |
 | `bitrate_kbps` | `8000` | Lower it if the picture stutters |
 | `monitor` | `""` | Display to share, as listed by `chromecast-share screens`. Empty means the main one |
-| `segment_seconds` | `1.0` | Length of one piece of video. `0.5` lowers the delay a little |
-| `live_delay` | `0` | Experimental: seconds the TV stays behind the newest piece. `0` lets the TV decide |
+| `segment_seconds` | `0.5` | Length of one piece of video |
 | `audio` | `true` | Share the system sound |
 | `mute_pc` | `true` | Silence the PC while the TV plays its sound |
 | `audio_offset_ms` | `0` | Raise it if the sound is ahead of the picture |

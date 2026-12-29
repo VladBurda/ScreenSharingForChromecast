@@ -69,7 +69,7 @@ class Stream:
         self.encoder = Encoder(cmd, out_dir, app_dir() / "ffmpeg.log")
         self._cleanup.append(self.encoder.stop)
 
-        self._server = StreamServer(out_dir, bind, settings.live_delay)
+        self._server = StreamServer(out_dir, bind)
         self._cleanup.append(self._server.stop)
         self._server.start()
         self.url = self._server.url(PLAYLIST)

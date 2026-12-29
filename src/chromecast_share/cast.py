@@ -7,7 +7,7 @@ import time
 from dataclasses import dataclass
 
 import pychromecast
-from pychromecast.error import PyChromecastError
+from pychromecast.error import PyChromecastError, UnsupportedNamespace
 
 log = logging.getLogger(__name__)
 
@@ -55,6 +55,24 @@ def choose(casts: list, name: str):
     return casts[0]
 
 
+def load(media, url: str, title: str, attempts: int = 3, pause: float = 2) -> None:
+    """Start the player on the TV box and hand it the stream.
+
+    A box that is just waking up can report the player as running before the player
+    accepts commands. The request then fails, and works a moment later.
+    """
+    for attempt in range(1, attempts + 1):
+        try:
+            media.play_media(url, HLS_MIME, title=title, stream_type="LIVE")
+            media.block_until_active(timeout=20)
+            return
+        except UnsupportedNamespace:
+            if attempt == attempts:
+                raise
+            log.info("The player on the TV box is not ready yet, trying again")
+            time.sleep(pause)
+
+
 class Receiver:
     """A connected Cast device."""
 
@@ -76,8 +94,7 @@ class Receiver:
     def play(self, url: str, title: str) -> None:
         media = self._cast.media_controller
         try:
-            media.play_media(url, HLS_MIME, title=title, stream_type="LIVE")
-            media.block_until_active(timeout=20)
+            load(media, url, title)
         except PyChromecastError as err:
             raise CastError(f"The TV box refused the stream: {err}") from err
         deadline = time.monotonic() + 20
@@ -90,8 +107,8 @@ class Receiver:
                 break
             time.sleep(0.25)
         raise CastError(
-            "The TV box could not open the stream. "
-            "Allow the program in Windows Firewall for private networks and try again."
+            "The TV box did not start the stream. Try again. If it keeps happening, "
+            "check that Windows Firewall allows Python."
         )
 
     def still_playing(self) -> bool:

@@ -55,7 +55,7 @@ Right-click the icon near the clock. If you do not see it, press the **^** arrow
 | Problem | What to try |
 | --- | --- |
 | No TV box was found | Check that both devices are in the same network. Turn off the VPN. Restart the box |
-| The TV box could not open the stream | Allow Python in Windows Firewall. If your home network is marked *Public*, set it to *Private*: Settings → Network & internet → your network |
+| The TV box did not start the stream | Allow Python in Windows Firewall. If your home network is marked *Public*, set it to *Private*: Settings → Network & internet → your network |
 | The picture stutters | Use 5 GHz Wi-Fi or a cable, or lower `bitrate_kbps` in the [settings](../README.md#settings) |
 | No sound on the TV | Check that *Share sound* is on. After changing the sound device, stop and start again |
 | The wrong monitor is shown | Choose another one under *Screen* |
