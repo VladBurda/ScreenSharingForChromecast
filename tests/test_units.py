@@ -113,11 +113,11 @@ def test_load_retries_while_the_player_wakes_up(failures, works):
 
     media = SimpleNamespace(play_media=play_media, block_until_active=lambda timeout: None)
     if works:
-        load(media, "http://x", "t", pause=0)
+        load(media, "http://x", "fmp4", pause=0)
         assert len(calls) == failures + 1
     else:
         with pytest.raises(UnsupportedNamespace):
-            load(media, "http://x", "t", pause=0)
+            load(media, "http://x", "fmp4", pause=0)
 
 
 @pytest.mark.parametrize("seconds", [0.5, 1.0, 2.0])
@@ -125,3 +125,9 @@ def test_playlist_reaches_back_further_than_the_delay_of_the_tv(tmp_path, second
     settings = Settings(segment_seconds=seconds)
     cmd = build_command("ffmpeg", "test", "libx264", settings, tmp_path, None)
     assert int(cmd[cmd.index("-hls_list_size") + 1]) * seconds >= 20
+
+
+def test_settings_of_early_builds_do_not_pin_old_defaults(tmp_path):
+    path = tmp_path / "s.json"
+    path.write_text('{"segment_seconds": 1.0, "live_delay": 0.0, "audio": false}')
+    assert Settings.load(path) == Settings(audio=False)

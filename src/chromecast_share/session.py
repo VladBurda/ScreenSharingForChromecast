@@ -177,7 +177,7 @@ class Session:
                 stream = Stream(self._settings, local_ip_for(receiver.host))
                 if not stream.wait_ready(self._stop):
                     return
-                receiver.play(stream.url, "Screen sharing")
+                receiver.play(stream.url, self._settings.segment_type)
                 self._set(State.LIVE, f"Sharing to {receiver.name}")
                 if not self._watch(stream, receiver):
                     remote_stop = True

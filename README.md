@@ -8,8 +8,8 @@ the program uses the Chromecast (Google Cast) receiver that is already built int
 
 **Setup guide: [English](docs/setup.md) · [Українською](docs/setup.uk.md)**
 
-> Status: early version. A Mi Box 4 has accepted the stream in a first test. Smooth
-> playback and sound on a real TV are still being checked.
+> Status: early version. Picture and sound work on a Mi Box 4. Other devices have not been
+> tried yet.
 
 ## Supported devices
 
@@ -53,7 +53,7 @@ sharing interrupts the picture for a few seconds.
 
 The tray icon is grey when idle, orange while connecting and red while sharing.
 
-Expect a delay of about 7 seconds (estimated on a Mi Box 4). Picture and sound are delayed together, so films and
+Expect a delay of about 5 seconds (estimated on a Mi Box 4). Picture and sound are delayed together, so films and
 presentations work well and games do not.
 
 ## How it works
@@ -90,6 +90,7 @@ the menu. You can also create it yourself with only the fields you need:
 | `max_height` | `1080` | Larger screens are scaled down to this height |
 | `bitrate_kbps` | `8000` | Lower it if the picture stutters |
 | `monitor` | `""` | Display to share, as listed by `chromecast-share screens`. Empty means the main one |
+| `segment_type` | `"fmp4"` | Try `"ts"` if a device shows no picture |
 | `segment_seconds` | `0.5` | Length of one piece of video |
 | `audio` | `true` | Share the system sound |
 | `mute_pc` | `true` | Silence the PC while the TV plays its sound |

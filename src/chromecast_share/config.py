@@ -23,7 +23,7 @@ class Settings:
     bitrate_kbps: int = 8000
     monitor: str = ""  # Windows name of the display to share; empty means the main one
     segment_seconds: float = 0.5  # length of one piece of video
-    segment_type: str = "ts"  # "ts" or "fmp4"
+    segment_type: str = "fmp4"  # or "ts", for devices that cannot play fMP4
     audio: bool = True
     mute_pc: bool = True  # silence the PC while the TV plays its sound
     audio_offset_ms: int = 0  # positive values play the sound later
@@ -37,6 +37,9 @@ class Settings:
             return cls()
         if not isinstance(raw, dict):
             return cls()
+        if "live_delay" in raw:
+            # Early 0.2 builds wrote every value, which would pin their old defaults.
+            raw.pop("segment_seconds", None)
         known = {f.name: type(f.default) for f in fields(cls)}
         # In a hand-edited file "1" is a fine way to write 1.0.
         raw = {

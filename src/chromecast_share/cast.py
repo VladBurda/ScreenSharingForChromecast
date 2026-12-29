@@ -55,15 +55,21 @@ def choose(casts: list, name: str):
     return casts[0]
 
 
-def load(media, url: str, title: str, attempts: int = 3, pause: float = 2) -> None:
+def load(media, url: str, segment_type: str, attempts: int = 3, pause: float = 2) -> None:
     """Start the player on the TV box and hand it the stream.
 
     A box that is just waking up can report the player as running before the player
     accepts commands. The request then fails, and works a moment later.
+
+    The stream is live, but a Mi Box 4 plays it better when it is announced as BUFFERED and
+    without a title: as LIVE with a title, MPEG-TS had no sound and twice the delay.
     """
+    formats = {}
+    if segment_type == "fmp4":
+        formats = {"hlsSegmentFormat": "fmp4", "hlsVideoSegmentFormat": "fmp4"}
     for attempt in range(1, attempts + 1):
         try:
-            media.play_media(url, HLS_MIME, title=title, stream_type="LIVE")
+            media.play_media(url, HLS_MIME, stream_type="BUFFERED", media_info=formats)
             media.block_until_active(timeout=20)
             return
         except UnsupportedNamespace:
@@ -91,11 +97,11 @@ class Receiver:
         self.host = self._cast.cast_info.host
         self._session_id: int | None = None
 
-    def play(self, url: str, title: str) -> None:
+    def play(self, url: str, segment_type: str) -> None:
         media = self._cast.media_controller
         previous = self._session_id  # still reported for a moment after a change of stream
         try:
-            load(media, url, title)
+            load(media, url, segment_type)
         except PyChromecastError as err:
             raise CastError(f"The TV box refused the stream: {err}") from err
         deadline = time.monotonic() + 20

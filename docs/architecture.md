@@ -20,11 +20,23 @@ sender, on any platform, has to do the same four things:
 2. Serve a live HLS playlist over HTTP on the local network. Every response needs
    `Access-Control-Allow-Origin`, because the receiver is a web page.
 3. Have at least three segments ready before asking the box to play.
-4. Launch the default receiver and load the playlist as `application/x-mpegURL` with the
-   stream type `LIVE`.
+4. Launch the default receiver and load the master playlist as `application/x-mpegURL`, with
+   the stream type `BUFFERED`, no title, and `hlsSegmentFormat` and `hlsVideoSegmentFormat`
+   set to `fmp4`.
 
-Stream format: MPEG-TS segments of half a second, each starting with a key frame, H.264 without
-B-frames at up to 1080p, and stereo AAC at 48 kHz.
+Stream format: fMP4 segments of half a second, each starting with a key frame, H.264 without
+B-frames at up to 1080p, and stereo AAC at 48 kHz. The master playlist names both codecs, and
+the media playlist reaches back 20 seconds, further than the TV box lags behind.
+
+These choices come from tests on a Mi Box 4, one run each. The delay is estimated from the
+position that the box reports:
+
+| Segments | Announced as | Delay | Sound |
+| --- | --- | --- | --- |
+| MPEG-TS | `LIVE`, with title | 9.9 s | no |
+| MPEG-TS | `BUFFERED`, no title | 6.1 s | yes |
+| fMP4 | `LIVE`, no title | 4.7 s | yes |
+| fMP4 | `BUFFERED`, no title | 4.6 s | yes |
 
 ## Mobile versions
 

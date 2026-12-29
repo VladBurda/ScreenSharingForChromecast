@@ -113,7 +113,7 @@ class FakeReceiver:
         self.urls = []
         FakeReceiver.instances.append(self)
 
-    def play(self, url, title):
+    def play(self, url, segment_type):
         assert get(url)[0].startswith(b"#EXTM3U")
         self.url = url
         self.urls.append(url)
