@@ -27,6 +27,6 @@ jobs:
         run: |
           powershell -ExecutionPolicy Bypass -File scripts\install.ps1
           if ($LASTEXITCODE) { exit 1 }
-          if (-not (Test-Path .venv\Scripts\miboxcast-tray.exe)) { throw "launcher missing" }
-          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\MiBoxCast.lnk")) { throw "shortcut missing" }
-          .venv\Scripts\miboxcast.exe check
+          if (-not (Test-Path .venv\Scripts\chromecast-share-tray.exe)) { throw "launcher missing" }
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\Chromecast Screen Share.lnk")) { throw "shortcut missing" }
+          .venv\Scripts\chromecast-share.exe check

@@ -1,4 +1,4 @@
-# Installs MiBoxCast into .venv and creates Start menu and desktop shortcuts.
+# Installs Chromecast Screen Share into .venv and creates Start menu and desktop shortcuts.
 # Run from the repository folder:
 #   powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 param([switch]$NoShortcuts)
@@ -20,20 +20,27 @@ $python = Join-Path $venv "Scripts\python.exe"
 & $python -m pip install --quiet --upgrade $root
 if ($LASTEXITCODE) { throw "Installation of the Python packages failed." }
 
-$icon = Join-Path $venv "miboxcast.ico"
-& $python -c "import sys; from miboxcast.tray import draw_icon; from miboxcast.session import State; draw_icon(State.LIVE, 256).save(sys.argv[1])" $icon
+$icon = Join-Path $venv "chromecast-share.ico"
+& $python -c "import sys; from chromecast_share.tray import draw_icon; from chromecast_share.session import State; draw_icon(State.LIVE, 256).save(sys.argv[1])" $icon
 if ($LASTEXITCODE) { throw "Could not create the icon." }
 
 if (-not $NoShortcuts) {
+    # Versions before 0.2 were called MiBoxCast; their shortcuts no longer work.
+    if (Test-Path (Join-Path $venv "Scripts\miboxcast.exe")) {
+        & $python -m pip uninstall --quiet --yes miboxcast
+    }
+    foreach ($folder in "Programs", "Desktop") {
+        Remove-Item (Join-Path ([Environment]::GetFolderPath($folder)) "MiBoxCast.lnk") -ErrorAction SilentlyContinue
+    }
     $shell = New-Object -ComObject WScript.Shell
     foreach ($folder in "Programs", "Desktop") {
-        $path = Join-Path ([Environment]::GetFolderPath($folder)) "MiBoxCast.lnk"
+        $path = Join-Path ([Environment]::GetFolderPath($folder)) "Chromecast Screen Share.lnk"
         $link = $shell.CreateShortcut($path)
-        $link.TargetPath = Join-Path $venv "Scripts\miboxcast-tray.exe"
+        $link.TargetPath = Join-Path $venv "Scripts\chromecast-share-tray.exe"
         $link.WorkingDirectory = $root
         $link.IconLocation = $icon
         $link.Description = "Share the screen to the TV box"
         $link.Save()
     }
 }
-Write-Host "Done. Start MiBoxCast from the desktop, or pin it to the taskbar."
+Write-Host "Done. Start Chromecast Screen Share from the desktop, or pin it to the taskbar."

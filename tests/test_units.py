@@ -3,10 +3,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from miboxcast import single
-from miboxcast.audio import Timeline
-from miboxcast.cast import CastError, choose
-from miboxcast.config import Settings
+from chromecast_share import single
+from chromecast_share.audio import Timeline
+from chromecast_share.cast import CastError, choose
+from chromecast_share.config import Settings
+from chromecast_share.encoder import capture_args
+from chromecast_share.monitors import Monitor, choose_monitor
 
 
 def frames(value: int, count: int) -> bytes:

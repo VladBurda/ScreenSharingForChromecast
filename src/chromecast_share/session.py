@@ -54,7 +54,7 @@ class Stream:
         encoder = pick_encoder(ffmpeg, settings)
         log.info("Capture: %s, encoder: %s, %s", capture, encoder, monitor)
 
-        temp = tempfile.TemporaryDirectory(prefix="miboxcast-", ignore_cleanup_errors=True)
+        temp = tempfile.TemporaryDirectory(prefix="chromecast-share-", ignore_cleanup_errors=True)
         self._cleanup.append(temp.cleanup)
         out_dir = Path(temp.name)
 

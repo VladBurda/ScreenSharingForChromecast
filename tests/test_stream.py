@@ -12,10 +12,11 @@ import urllib.request
 
 import pytest
 
-from miboxcast import session as session_module
-from miboxcast.config import Settings
-from miboxcast.encoder import find_ffmpeg
-from miboxcast.session import Session, State, Stream
+from chromecast_share import session as session_module
+from chromecast_share.config import Settings
+from chromecast_share.encoder import find_ffmpeg
+from chromecast_share.monitors import list_monitors
+from chromecast_share.session import Session, State, Stream
 
 
 class Tone:
@@ -140,6 +141,8 @@ def test_session_life_cycle(monkeypatch, stopped_on_tv):
 
 @pytest.mark.skipif(sys.platform != "win32", reason="needs a Windows desktop")
 def test_real_screen_capture():
+    monitors = list_monitors()
+    assert monitors and monitors[0].primary and monitors[0].width > 0
     stream = Stream(Settings(audio=False), "127.0.0.1")
     try:
         assert stream.wait_ready(threading.Event())

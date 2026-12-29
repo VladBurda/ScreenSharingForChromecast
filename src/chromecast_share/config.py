@@ -11,7 +11,7 @@ from pathlib import Path
 def app_dir() -> Path:
     base = os.environ.get("LOCALAPPDATA")
     root = Path(base) if base else Path.home() / ".local" / "share"
-    return root / "MiBoxCast"
+    return root / "ChromecastScreenShare"
 
 
 @dataclass

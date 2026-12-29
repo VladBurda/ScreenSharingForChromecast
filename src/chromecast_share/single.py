@@ -10,7 +10,7 @@ import threading
 from collections.abc import Callable
 
 PORT = 47654  # loopback only
-_TOGGLE = b"miboxcast toggle\n"
+_TOGGLE = b"chromecast_share toggle\n"
 
 
 def send_toggle(port: int = PORT) -> bool:

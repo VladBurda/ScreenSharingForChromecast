@@ -32,7 +32,7 @@ class EncoderError(RuntimeError):
 
 
 def find_ffmpeg() -> str:
-    override = os.environ.get("MIBOXCAST_FFMPEG")
+    override = os.environ.get("CHROMECAST_SHARE_FFMPEG")
     if override:
         return override
     try:

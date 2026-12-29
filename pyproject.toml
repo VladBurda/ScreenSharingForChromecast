@@ -3,9 +3,9 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "miboxcast"
-version = "0.1.0"
-description = "One-click wireless screen sharing from Windows to a Mi Box or any Chromecast device"
+name = "chromecast-share"
+version = "0.2.0"
+description = "One-click wireless screen sharing from Windows to any Chromecast device"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -22,10 +22,10 @@ dependencies = [
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
-miboxcast = "miboxcast.cli:main"
+chromecast-share = "chromecast_share.cli:main"
 
 [project.gui-scripts]
-miboxcast-tray = "miboxcast.tray:main"
+chromecast-share-tray = "chromecast_share.tray:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
