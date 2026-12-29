@@ -31,3 +31,5 @@ adb shell am start -W -n "$app/.MainActivity"
 sleep 10
 adb exec-out screencap -p > main.png
 adb shell pidof "$app"
+ffmpeg -nostdin -v error -y -i main.png -vf scale=320:-2 main.jpg
+echo "B64 main $(base64 -w0 main.jpg)"
