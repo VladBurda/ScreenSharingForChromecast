@@ -21,7 +21,7 @@ class Settings:
     fps: int = 30
     max_height: int = 1080
     bitrate_kbps: int = 8000
-    monitor: int = 0  # used by Desktop Duplication capture; 0 is the first display
+    monitor: str = ""  # Windows name of the display to share; empty means the main one
     audio: bool = True
     audio_offset_ms: int = 0  # positive values play the sound later
 

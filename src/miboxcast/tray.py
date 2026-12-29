@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw
 from . import single
 from .cast import list_devices
 from .config import Settings, app_dir
+from .monitors import choose_monitor, list_monitors
 from .session import Session, State
 
 log = logging.getLogger(__name__)

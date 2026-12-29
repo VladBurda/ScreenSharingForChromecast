@@ -10,7 +10,7 @@ from collections.abc import Callable
 from enum import Enum
 from pathlib import Path
 
-from .audio import AudioFeeder, LoopbackSource
+from .audio import AudioFeeder, AudioSource, LoopbackSource
 from .cast import Receiver
 from .config import Settings, app_dir
 from .encoder import (
@@ -22,6 +22,7 @@ from .encoder import (
     pick_capture,
     pick_encoder,
 )
+from .monitors import choose_monitor, list_monitors
 from .server import StreamServer, local_ip_for
 
 log = logging.getLogger(__name__)
@@ -48,9 +49,10 @@ class Stream:
 
     def _start(self, settings: Settings, bind: str, capture: str | None, source) -> None:
         ffmpeg = find_ffmpeg()
-        capture = capture or pick_capture(ffmpeg, settings)
+        monitor = choose_monitor(list_monitors(), settings.monitor)
+        capture = capture or pick_capture(ffmpeg, settings, monitor)
         encoder = pick_encoder(ffmpeg, settings)
-        log.info("Capture: %s, encoder: %s", capture, encoder)
+        log.info("Capture: %s, encoder: %s, %s", capture, encoder, monitor)
 
         temp = tempfile.TemporaryDirectory(prefix="miboxcast-", ignore_cleanup_errors=True)
         self._cleanup.append(temp.cleanup)
@@ -58,14 +60,10 @@ class Stream:
 
         feeder = None
         if settings.audio:
-            source = source or self._loopback()
-            if source:
-                feeder = AudioFeeder(source)
-                self._cleanup.append(feeder.stop)
-                feeder.start()
+            feeder = self._open_sound(source or LoopbackSource)
 
         app_dir().mkdir(parents=True, exist_ok=True)
-        cmd = build_command(ffmpeg, capture, encoder, settings, out_dir, feeder)
+        cmd = build_command(ffmpeg, capture, encoder, settings, out_dir, feeder, monitor)
         self.encoder = Encoder(cmd, out_dir, app_dir() / "ffmpeg.log")
         self._cleanup.append(self.encoder.stop)
 
@@ -74,13 +72,17 @@ class Stream:
         self._server.start()
         self.url = self._server.url(PLAYLIST)
 
-    @staticmethod
-    def _loopback() -> LoopbackSource | None:
+    def _open_sound(self, create_source: Callable[[], AudioSource]) -> AudioFeeder | None:
+        feeder = AudioFeeder(create_source)
         try:
-            return LoopbackSource()
+            feeder.start()
         except Exception as err:  # no sound device, or a driver without loopback
+            feeder.stop()
             log.warning("Sharing without sound: %s", err)
             return None
+        self._cleanup.append(feeder.stop)
+        log.info("Sound: %d Hz, %d channels", feeder.rate, feeder.channels)
+        return feeder
 
     def wait_ready(self, cancelled: threading.Event, timeout: float = 30) -> bool:
         """Wait for enough segments. Returns False when cancelled."""
@@ -137,6 +139,12 @@ class Session:
             self.start(settings)
         else:
             self.stop()
+
+    def restart(self, settings: Settings) -> None:
+        """Apply changed settings to a running session. Does nothing when idle."""
+        if self.state is not State.IDLE:
+            self.stop(wait=True)
+            self.start(settings)
 
     def wait(self, timeout: float | None = None) -> bool:
         """Block until the session ends. Returns True when it has."""

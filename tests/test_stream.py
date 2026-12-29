@@ -25,8 +25,12 @@ class Tone:
 
     def __init__(self):
         self._stop = threading.Event()
+        self._owner = threading.get_ident()
 
     def start(self, on_chunk):
+        # Windows refuses to open a loopback stream from any other thread.
+        assert threading.get_ident() == self._owner
+
         def run():
             chunk = b"".join(
                 struct.pack("<hh", *[int(12000 * math.sin(i * 2 * math.pi / 48))] * 2)
@@ -55,8 +59,8 @@ def get(url):
         return response.read(), response.headers
 
 
-def test_stream_has_picture_and_sound_of_equal_length(tmp_path):
-    stream = Stream(Settings(), "127.0.0.1", capture="test", source=Tone())
+def test_stream_has_picture_and_sound_of_equal_length(tmp_path, caplog):
+    stream = Stream(Settings(), "127.0.0.1", capture="test", source=Tone)
     try:
         assert stream.wait_ready(threading.Event())
         body, headers = get(stream.url)
@@ -75,6 +79,7 @@ def test_stream_has_picture_and_sound_of_equal_length(tmp_path):
         stream.stop()
     with pytest.raises(OSError):
         get(stream.url)
+    assert "Sound capture failed" not in caplog.text
 
     def seconds(kind):
         cmd = [find_ffmpeg(), "-i", str(media), "-map", f"0:{kind}", "-f", "null", "-"]
@@ -136,6 +141,17 @@ def test_session_life_cycle(monkeypatch, stopped_on_tv):
 @pytest.mark.skipif(sys.platform != "win32", reason="needs a Windows desktop")
 def test_real_screen_capture():
     stream = Stream(Settings(audio=False), "127.0.0.1")
+    try:
+        assert stream.wait_ready(threading.Event())
+    finally:
+        stream.stop()
+
+
+def test_missing_sound_device_does_not_stop_the_picture():
+    def no_device():
+        raise OSError("no device")
+
+    stream = Stream(Settings(), "127.0.0.1", capture="test", source=no_device)
     try:
         assert stream.wait_ready(threading.Event())
     finally:

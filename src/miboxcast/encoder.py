@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .audio import AudioFeeder
 from .config import Settings
+from .monitors import Monitor
 
 log = logging.getLogger(__name__)
 
@@ -50,14 +51,19 @@ def _no_window() -> int:
     return getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
-def capture_args(kind: str, settings: Settings) -> list[str]:
-    """ffmpeg input options for one way of capturing the screen."""
+def capture_args(kind: str, settings: Settings, monitor: Monitor | None = None) -> list[str]:
+    """ffmpeg input options for one way of capturing `monitor`."""
     fps = settings.fps
     if kind == "ddagrab":  # Desktop Duplication: fast, needs a GPU session
-        source = f"ddagrab=output_idx={settings.monitor}:framerate={fps},hwdownload,format=bgra"
+        output = monitor.output if monitor else 0
+        source = f"ddagrab=output_idx={output}:framerate={fps},hwdownload,format=bgra"
         return ["-f", "lavfi", "-i", source]
-    if kind == "gdigrab":  # slower, works everywhere, captures all monitors as one picture
-        return ["-f", "gdigrab", "-framerate", str(fps), "-draw_mouse", "1", "-i", "desktop"]
+    if kind == "gdigrab":  # slower, works everywhere
+        area = []
+        if monitor:  # otherwise all displays end up in one wide picture
+            area += ["-offset_x", str(monitor.x), "-offset_y", str(monitor.y)]
+            area += ["-video_size", f"{monitor.width}x{monitor.height}"]
+        return ["-f", "gdigrab", "-framerate", str(fps), *area, "-i", "desktop"]
     if kind == "test":  # moving test pattern, for machines without a screen
         return ["-re", "-f", "lavfi", "-i", f"testsrc2=size=1280x720:rate={fps}"]
     raise ValueError(f"unknown capture kind: {kind}")
@@ -83,15 +89,16 @@ def build_command(
     settings: Settings,
     out_dir: Path,
     feeder: AudioFeeder | None,
+    monitor: Monitor | None = None,
 ) -> list[str]:
     cmd = [ffmpeg, "-hide_banner", "-loglevel", "warning", "-nostdin", "-y"]
-    cmd += ["-thread_queue_size", "64", *capture_args(capture, settings)]
+    cmd += ["-thread_queue_size", "64", *capture_args(capture, settings, monitor)]
     if feeder:
         cmd += [
             "-itsoffset", f"{settings.audio_offset_ms / 1000:.3f}",
             "-thread_queue_size", "1024",
             "-probesize", "32", "-analyzeduration", "0",
-            "-f", "s16le", "-ar", str(feeder.source.rate), "-ac", str(feeder.source.channels),
+            "-f", "s16le", "-ar", str(feeder.rate), "-ac", str(feeder.channels),
             "-i", feeder.url,
             "-map", "0:v", "-map", "1:a",
         ]  # fmt: skip
@@ -137,11 +144,14 @@ def pick_encoder(ffmpeg: str, settings: Settings) -> str:
     raise EncoderError("No working H.264 encoder was found.")
 
 
-def pick_capture(ffmpeg: str, settings: Settings) -> str:
+def pick_capture(ffmpeg: str, settings: Settings, monitor: Monitor | None) -> str:
     if sys.platform != "win32":
         raise EncoderError("Screen capture is implemented for Windows only.")
-    for kind in ("ddagrab", "gdigrab"):
-        cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", *capture_args(kind, settings)]
+    # Desktop Duplication reaches only the displays of the first graphics card.
+    reachable = monitor is None or monitor.output is not None
+    for kind in ("ddagrab", "gdigrab") if reachable else ("gdigrab",):
+        source = capture_args(kind, settings, monitor)
+        cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", *source]
         if _works([*cmd, "-frames:v", "2", "-f", "null", "-"]):
             return kind
     raise EncoderError("Windows did not allow the screen to be captured.")

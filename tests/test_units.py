@@ -77,3 +77,17 @@ def test_second_launch_toggles_first():
     finally:
         server.close()
     assert calls == [1]
+
+
+def test_monitor_choice_reaches_both_capture_methods():
+    main = Monitor(r"\\.\DISPLAY2", 0, 0, 2560, 1440, 1)
+    left = Monitor(r"\\.\DISPLAY1", -1920, 0, 1920, 1080, 0)
+    both = [left, main]
+    assert choose_monitor(both, "") is main
+    assert choose_monitor(both, left.id) is left
+    assert choose_monitor(both, "unplugged") is main
+    assert choose_monitor([], "") is None
+    assert "output_idx=1:" in capture_args("ddagrab", Settings(), main)[-1]
+    gdi = capture_args("gdigrab", Settings(), left)
+    assert gdi[gdi.index("-offset_x") + 1] == "-1920"
+    assert gdi[gdi.index("-video_size") + 1] == "1920x1080"

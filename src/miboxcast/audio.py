@@ -11,6 +11,7 @@ import logging
 import socket
 import threading
 import time
+from collections.abc import Callable
 from typing import Protocol
 
 log = logging.getLogger(__name__)
@@ -113,14 +114,20 @@ class LoopbackSource:
 class AudioFeeder:
     """Serves one AudioSource to ffmpeg over a loopback TCP connection.
 
+    The source is created, started and stopped on the feeder thread. WASAPI objects
+    belong to the thread that made them, and opening a stream from another one fails.
+
     ffmpeg opens its inputs in order, so it connects here only after screen capture
     is running. Starting the clock at that moment lines the sound up with the picture.
     """
 
     LATENCY = 0.1  # seconds a chunk may arrive late before silence takes its place
 
-    def __init__(self, source: AudioSource):
-        self.source = source
+    def __init__(self, create_source: Callable[[], AudioSource]):
+        self._create_source = create_source
+        self._opened = threading.Event()
+        self._error: Exception | None = None
+        self.rate = self.channels = 0  # known once start() has returned
         self._listener = socket.create_server(("127.0.0.1", 0))
         self._listener.settimeout(0.5)
         self._stop = threading.Event()
@@ -131,7 +138,12 @@ class AudioFeeder:
         return f"tcp://127.0.0.1:{self._listener.getsockname()[1]}"
 
     def start(self) -> None:
+        """Open the source. Raises whatever the source raised."""
         self._thread.start()
+        if not self._opened.wait(timeout=10):
+            raise TimeoutError("the sound device did not answer")
+        if self._error:
+            raise self._error
 
     def stop(self) -> None:
         self._stop.set()
@@ -149,17 +161,32 @@ class AudioFeeder:
 
     def _run(self) -> None:
         try:
+            source = self._create_source()
+            self.rate, self.channels = source.rate, source.channels
+        except Exception as err:
+            self._error = err
+            return
+        finally:
+            self._opened.set()
+        try:
+            self._serve(source)
+        finally:
+            try:
+                source.stop()
+            except Exception:
+                log.exception("Sound capture did not stop cleanly")
+
+    def _serve(self, source: AudioSource) -> None:
+        try:
             conn = self._accept()
             if conn is None:
                 return
             with conn:
                 conn.settimeout(5)
-                timeline = Timeline(self.source.rate, self.source.channels)
+                timeline = Timeline(source.rate, source.channels)
                 started = time.monotonic()
                 try:
-                    self.source.start(
-                        lambda chunk: timeline.push(chunk, time.monotonic() - started)
-                    )
+                    source.start(lambda chunk: timeline.push(chunk, time.monotonic() - started))
                 except Exception:
                     # Keep sending silence: a stream without sound beats no stream.
                     log.exception("Sound capture failed to start")
@@ -169,9 +196,4 @@ class AudioFeeder:
                         conn.sendall(data)
         except OSError as err:
             if not self._stop.is_set():
-                log.warning("Sound connection closed: %s", err)
-        finally:
-            try:
-                self.source.stop()
-            except Exception:
-                log.exception("Sound capture did not stop cleanly")
+                log.info("Sound connection closed: %s", err)
