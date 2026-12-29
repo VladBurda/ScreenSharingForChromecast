@@ -60,17 +60,24 @@ def get(url):
         return response.read(), response.headers
 
 
-def test_stream_has_picture_and_sound_of_equal_length(tmp_path, caplog):
-    stream = Stream(Settings(), "127.0.0.1", capture="test", source=Tone)
+@pytest.mark.parametrize("segment_type", ["ts", "fmp4"])
+def test_stream_has_picture_and_sound_of_equal_length(tmp_path, caplog, segment_type):
+    settings = Settings(segment_type=segment_type)
+    stream = Stream(settings, "127.0.0.1", capture="test", source=Tone)
     try:
         assert stream.wait_ready(threading.Event())
-        body, headers = get(stream.url)
+        master, headers = get(stream.url)
         assert headers["Access-Control-Allow-Origin"] == "*"
-        assert "#EXT-X-ENDLIST" not in body.decode()
+        # Without the codec names a player has to guess whether there is sound.
+        assert re.search(r'CODECS="avc1\.\w+,mp4a\.40\.2"', master.decode())
         base = stream.url.rsplit("/", 1)[0]
-        names = re.findall(r"seg\d+\.ts", body.decode())
+        body = get(f"{base}/live.m3u8")[0].decode()
+        assert "#EXT-X-ENDLIST" not in body
+        names = re.findall(r"seg\d+\.\w+", body)
         assert len(names) >= 3
-        media = tmp_path / "joined.ts"
+        if segment_type == "fmp4":
+            names.insert(0, "init.mp4")
+        media = tmp_path / "joined"
         media.write_bytes(b"".join(get(f"{base}/{name}")[0] for name in names))
 
         for bad in (f"{base}/../secret.ts", stream.url.replace(base[-22:], "x" * 22)):
@@ -82,15 +89,19 @@ def test_stream_has_picture_and_sound_of_equal_length(tmp_path, caplog):
         get(stream.url)
     assert "Sound capture failed" not in caplog.text
 
+    def decode(kind, *filters):
+        cmd = [find_ffmpeg(), "-i", str(media), "-map", f"0:{kind}", *filters, "-f", "null", "-"]
+        return subprocess.run(cmd, capture_output=True, text=True, check=True).stderr
+
     def seconds(kind):
-        cmd = [find_ffmpeg(), "-i", str(media), "-map", f"0:{kind}", "-f", "null", "-"]
-        err = subprocess.run(cmd, capture_output=True, text=True, check=True).stderr
-        h, m, s = re.findall(r"time=(\d+):(\d+):([\d.]+)", err)[-1]
+        h, m, s = re.findall(r"time=(\d+):(\d+):([\d.]+)", decode(kind))[-1]
         return int(h) * 3600 + int(m) * 60 + float(s)
 
     # The stream counts as ready at three segments, less a frame or two of rounding.
-    assert seconds("v") >= 3 * Settings().segment_seconds - 0.1
+    assert seconds("v") >= 3 * settings.segment_seconds - 0.1
     assert abs(seconds("v") - seconds("a")) < 0.3
+    loudest = re.search(r"max_volume: ([-\d.]+) dB", decode("a", "-af", "volumedetect"))
+    assert float(loudest[1]) > -20
 
 
 class FakeReceiver:

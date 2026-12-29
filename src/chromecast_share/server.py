@@ -10,8 +10,13 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-CONTENT_TYPES = {".m3u8": "application/x-mpegURL", ".ts": "video/mp2t"}
-_FILE_NAME = re.compile(r"[A-Za-z0-9]+\.(m3u8|ts)")
+CONTENT_TYPES = {
+    ".m3u8": "application/x-mpegURL",
+    ".ts": "video/mp2t",
+    ".mp4": "video/mp4",
+    ".m4s": "video/iso.segment",
+}
+_FILE_NAME = re.compile(r"[A-Za-z0-9]+\.(m3u8|ts|mp4|m4s)")
 
 
 def local_ip_for(host: str) -> str:

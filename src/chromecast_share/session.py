@@ -15,7 +15,7 @@ from .audio import AudioFeeder, AudioSource, LoopbackSource
 from .cast import Receiver
 from .config import Settings, app_dir
 from .encoder import (
-    PLAYLIST,
+    MASTER,
     Encoder,
     EncoderError,
     build_command,
@@ -73,7 +73,7 @@ class Stream:
         self._server = StreamServer(out_dir, bind)
         self._cleanup.append(self._server.stop)
         self._server.start()
-        self.url = self._server.url(PLAYLIST)
+        self.url = self._server.url(MASTER)
 
     def _open_sound(self, create_source: Callable[[], AudioSource]) -> AudioFeeder | None:
         feeder = AudioFeeder(create_source)

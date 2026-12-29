@@ -15,7 +15,8 @@ from .monitors import Monitor
 
 log = logging.getLogger(__name__)
 
-PLAYLIST = "live.m3u8"
+PLAYLIST = "live.m3u8"  # lists the segments
+MASTER = "master.m3u8"  # names the codecs, so that the player knows there is sound
 
 # Tried in order. The hardware encoders keep the CPU free; libx264 always works.
 ENCODERS: dict[str, list[str]] = {
@@ -104,6 +105,11 @@ def build_command(
     cmd += video_args(encoder, settings)
     if feeder:
         cmd += ["-c:a", "aac", "-b:a", "160k", "-ac", "2", "-ar", "48000"]
+    if settings.segment_type == "fmp4":
+        segments = ["-hls_segment_type", "fmp4", "-hls_fmp4_init_filename", "init.mp4"]
+        segments += ["-hls_segment_filename", str(out_dir / "seg%06d.m4s")]
+    else:
+        segments = ["-hls_segment_filename", str(out_dir / "seg%06d.ts")]
     cmd += [
         "-f", "hls",
         "-hls_time", str(settings.segment_seconds),
@@ -111,7 +117,8 @@ def build_command(
         "-hls_delete_threshold", "6",
         # temp_file: a segment gets its final name only when it is complete.
         "-hls_flags", "delete_segments+independent_segments+omit_endlist+temp_file",
-        "-hls_segment_filename", str(out_dir / "seg%06d.ts"),
+        "-master_pl_name", MASTER,
+        *segments,
         str(out_dir / PLAYLIST),
     ]  # fmt: skip
     return cmd

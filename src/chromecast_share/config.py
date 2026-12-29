@@ -23,6 +23,7 @@ class Settings:
     bitrate_kbps: int = 8000
     monitor: str = ""  # Windows name of the display to share; empty means the main one
     segment_seconds: float = 0.5  # length of one piece of video
+    segment_type: str = "ts"  # "ts" or "fmp4"
     audio: bool = True
     mute_pc: bool = True  # silence the PC while the TV plays its sound
     audio_offset_ms: int = 0  # positive values play the sound later
