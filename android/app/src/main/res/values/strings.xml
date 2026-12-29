@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Chromecast Screen Share</string>
+    <string name="tile_label">Share to TV</string>
+    <string name="share">Share the screen</string>
+    <string name="stop">Stop</string>
+    <string name="choose_tv">Choose the TV box</string>
+    <string name="share_sound">Share sound</string>
+    <string name="mute_phone">Mute this phone while sharing</string>
+    <string name="ready">Everything on this screen will appear on the TV, including notifications.</string>
+    <string name="connecting">Connecting…</string>
+    <string name="sharing">Sharing to %1$s.\nThe TV is a few seconds behind.</string>
+    <string name="sharing_silent">Sharing to %1$s without sound.\nThe TV is a few seconds behind.</string>
+    <string name="notification">The screen is on the TV</string>
+    <string name="stopped_on_tv">Sharing was stopped on the TV.</string>
+    <string name="error_no_tv">The connection to the TV box was lost. Try again.</string>
+    <string name="error_connect">The TV box did not answer. Check that it is on and in the same Wi-Fi network.</string>
+    <string name="error_refused">The TV box did not play the picture. Try again. If it keeps happening, turn off VPN on the phone.</string>
+    <string name="error_capture">The screen capture did not start.</string>
+    <string name="error_play_services">Google Play services are missing or too old. Sharing to a Chromecast needs them.</string>
+</resources>

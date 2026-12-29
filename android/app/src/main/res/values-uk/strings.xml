@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_label">Екран на ТВ</string>
+    <string name="share">Показати екран</string>
+    <string name="stop">Зупинити</string>
+    <string name="choose_tv">Вибрати приставку</string>
+    <string name="share_sound">Передавати звук</string>
+    <string name="mute_phone">Вимкнути звук телефона під час трансляції</string>
+    <string name="ready">На телевізорі буде видно все, що є на екрані, разом зі сповіщеннями.</string>
+    <string name="connecting">З\'єднання…</string>
+    <string name="sharing">Трансляція на %1$s.\nТелевізор відстає на кілька секунд.</string>
+    <string name="sharing_silent">Трансляція на %1$s без звуку.\nТелевізор відстає на кілька секунд.</string>
+    <string name="notification">Екран показується на телевізорі</string>
+    <string name="stopped_on_tv">Трансляцію зупинено на телевізорі.</string>
+    <string name="error_no_tv">Зв\'язок із приставкою втрачено. Спробуй ще раз.</string>
+    <string name="error_connect">Приставка не відповіла. Перевір, що вона увімкнена й у тій самій мережі Wi-Fi.</string>
+    <string name="error_refused">Приставка не показала картинку. Спробуй ще раз. Якщо це повторюється, вимкни VPN на телефоні.</string>
+    <string name="error_capture">Захоплення екрана не почалося.</string>
+    <string name="error_play_services">Сервіси Google Play відсутні або застарілі. Без них трансляція на Chromecast не працює.</string>
+</resources>
