@@ -24,11 +24,7 @@ class StreamServer(private val bind: InetAddress, private val file: (String) -> 
     private val listener = ServerSocket(0, 50, bind)
     private val connections: MutableSet<Socket> = Collections.newSetFromMap(ConcurrentHashMap())
 
-    fun url(name: String): String {
-        val address = checkNotNull(bind.hostAddress).substringBefore('%')
-        val host = if (bind is Inet6Address) "[$address]" else address
-        return "http://$host:${listener.localPort}/$token/$name"
-    }
+    fun url(name: String) = "http://${hostInUrl(bind)}:${listener.localPort}/$token/$name"
 
     fun start() {
         thread(name = "hls-server", isDaemon = true) {
@@ -129,11 +125,17 @@ class StreamServer(private val bind: InetAddress, private val file: (String) -> 
         }
     }
 
-    private companion object {
-        const val MAX_CONNECTIONS = 32
-        const val MAX_HEADERS = 100
-        const val MAX_LINE = 8192
-        val CONTENT_TYPES = mapOf(
+    internal companion object {
+        /** An IPv6 address needs brackets, and its zone means nothing to the TV box. */
+        fun hostInUrl(address: InetAddress): String {
+            val text = checkNotNull(address.hostAddress).substringBefore('%')
+            return if (address is Inet6Address) "[$text]" else text
+        }
+
+        private const val MAX_CONNECTIONS = 32
+        private const val MAX_HEADERS = 100
+        private const val MAX_LINE = 8192
+        private val CONTENT_TYPES = mapOf(
             "m3u8" to "application/x-mpegURL",
             "mp4" to "video/mp4",
             "m4s" to "video/iso.segment",

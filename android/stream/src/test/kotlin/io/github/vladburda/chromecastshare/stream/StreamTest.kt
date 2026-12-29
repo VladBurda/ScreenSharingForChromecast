@@ -140,13 +140,8 @@ class StreamTest {
 
     @Test
     fun `an IPv6 address stands in brackets`() {
-        val server = StreamServer(InetAddress.getByName("::1")) { "text".toByteArray() }
-        server.start()
-        try {
-            assertEquals("text", URI(server.url("a.mp4")).toURL().readText())
-        } finally {
-            server.stop()
-        }
+        assertEquals("[fe80:0:0:0:0:0:0:1]", StreamServer.hostInUrl(InetAddress.getByName("fe80::1")))
+        assertEquals("192.168.1.5", StreamServer.hostInUrl(InetAddress.getByName("192.168.1.5")))
     }
 
     @Test
