@@ -1,0 +1,44 @@
+"""User settings, stored as JSON so that they survive restarts."""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import asdict, dataclass, fields
+from pathlib import Path
+
+
+def app_dir() -> Path:
+    base = os.environ.get("LOCALAPPDATA")
+    root = Path(base) if base else Path.home() / ".local" / "share"
+    return root / "MiBoxCast"
+
+
+@dataclass
+class Settings:
+    device: str = ""  # friendly name of the last used TV box; empty means "the only one found"
+    host: str = ""  # IP address of the box, for networks where discovery is blocked
+    fps: int = 30
+    max_height: int = 1080
+    bitrate_kbps: int = 8000
+    monitor: int = 0  # used by Desktop Duplication capture; 0 is the first display
+    audio: bool = True
+    audio_offset_ms: int = 0  # positive values play the sound later
+
+    @classmethod
+    def load(cls, path: Path | None = None) -> Settings:
+        path = path or app_dir() / "settings.json"
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return cls()
+        if not isinstance(raw, dict):
+            return cls()
+        known = {f.name: type(f.default) for f in fields(cls)}
+        # A hand-edited file with a wrong type falls back to the default for that field.
+        return cls(**{k: v for k, v in raw.items() if k in known and type(v) is known[k]})
+
+    def save(self, path: Path | None = None) -> None:
+        path = path or app_dir() / "settings.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(asdict(self), indent=2, ensure_ascii=False), encoding="utf-8")

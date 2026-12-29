@@ -1,0 +1,142 @@
+"""End to end without a TV box: a real ffmpeg, a real HTTP server, and decoded output."""
+
+import math
+import re
+import struct
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+
+import pytest
+
+from miboxcast import session as session_module
+from miboxcast.config import Settings
+from miboxcast.encoder import find_ffmpeg
+from miboxcast.session import Session, State, Stream
+
+
+class Tone:
+    """A sound source that beeps, then goes silent and delivers nothing, like WASAPI."""
+
+    rate, channels = 48000, 2
+
+    def __init__(self):
+        self._stop = threading.Event()
+
+    def start(self, on_chunk):
+        def run():
+            chunk = b"".join(
+                struct.pack("<hh", *[int(12000 * math.sin(i * 2 * math.pi / 48))] * 2)
+                for i in range(480)
+            )
+            begin, n = time.monotonic(), 0
+            while not self._stop.is_set():
+                if n % 100 < 50:
+                    on_chunk(chunk)
+                n += 1
+                time.sleep(max(0, begin + n * 0.01 - time.monotonic()))
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def stop(self):
+        self._stop.set()
+
+
+@pytest.fixture(autouse=True)
+def private_app_dir(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "app"))
+
+
+def get(url):
+    with urllib.request.urlopen(url, timeout=5) as response:
+        return response.read(), response.headers
+
+
+def test_stream_has_picture_and_sound_of_equal_length(tmp_path):
+    stream = Stream(Settings(), "127.0.0.1", capture="test", source=Tone())
+    try:
+        assert stream.wait_ready(threading.Event())
+        body, headers = get(stream.url)
+        assert headers["Access-Control-Allow-Origin"] == "*"
+        assert "#EXT-X-ENDLIST" not in body.decode()
+        base = stream.url.rsplit("/", 1)[0]
+        names = re.findall(r"seg\d+\.ts", body.decode())
+        assert len(names) >= 3
+        media = tmp_path / "joined.ts"
+        media.write_bytes(b"".join(get(f"{base}/{name}")[0] for name in names))
+
+        for bad in (f"{base}/../secret.ts", stream.url.replace(base[-22:], "x" * 22)):
+            with pytest.raises(urllib.error.HTTPError):
+                get(bad)
+    finally:
+        stream.stop()
+    with pytest.raises(OSError):
+        get(stream.url)
+
+    def seconds(kind):
+        cmd = [find_ffmpeg(), "-i", str(media), "-map", f"0:{kind}", "-f", "null", "-"]
+        err = subprocess.run(cmd, capture_output=True, text=True, check=True).stderr
+        h, m, s = re.findall(r"time=(\d+):(\d+):([\d.]+)", err)[-1]
+        return int(h) * 3600 + int(m) * 60 + float(s)
+
+    assert seconds("v") >= 2.5
+    assert abs(seconds("v") - seconds("a")) < 0.3
+
+
+class FakeReceiver:
+    instances: list = []
+
+    def __init__(self, name, host):
+        self.name, self.host = name, "127.0.0.1"
+        self.playing, self.url, self.closed = True, None, None
+        FakeReceiver.instances.append(self)
+
+    def play(self, url, title):
+        assert get(url)[0].startswith(b"#EXTM3U")
+        self.url = url
+
+    def still_playing(self):
+        return self.playing
+
+    def close(self, quit_app=True):
+        self.closed = quit_app
+
+
+@pytest.mark.parametrize("stopped_on_tv", [False, True])
+def test_session_life_cycle(monkeypatch, stopped_on_tv):
+    monkeypatch.setattr(session_module, "Receiver", FakeReceiver)
+    monkeypatch.setattr(session_module, "pick_capture", lambda *_: "test")
+    live = threading.Event()
+    seen = []
+
+    def changed(state, message):
+        seen.append(state)
+        if state is State.LIVE:
+            live.set()
+
+    session = Session(changed)
+    session.toggle(Settings(device="Box", audio=False))
+    assert live.wait(40), seen
+    receiver = FakeReceiver.instances[-1]
+    if stopped_on_tv:
+        receiver.playing = False
+    else:
+        session.toggle(Settings())
+    assert session.wait(20)
+    assert seen[-1] is State.IDLE
+    # An app that somebody opened with the remote must not be closed.
+    assert receiver.closed is (not stopped_on_tv)
+    with pytest.raises(OSError):
+        get(receiver.url)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs a Windows desktop")
+def test_real_screen_capture():
+    stream = Stream(Settings(audio=False), "127.0.0.1")
+    try:
+        assert stream.wait_ready(threading.Event())
+    finally:
+        stream.stop()

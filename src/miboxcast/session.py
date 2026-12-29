@@ -1,0 +1,177 @@
+"""One screen sharing session: capture, serve, cast, and clean up afterwards."""
+
+from __future__ import annotations
+
+import logging
+import tempfile
+import threading
+import time
+from collections.abc import Callable
+from enum import Enum
+from pathlib import Path
+
+from .audio import AudioFeeder, LoopbackSource
+from .cast import Receiver
+from .config import Settings, app_dir
+from .encoder import (
+    PLAYLIST,
+    Encoder,
+    EncoderError,
+    build_command,
+    find_ffmpeg,
+    pick_capture,
+    pick_encoder,
+)
+from .server import StreamServer, local_ip_for
+
+log = logging.getLogger(__name__)
+
+
+class State(Enum):
+    IDLE = "Ready"
+    STARTING = "Connecting"
+    LIVE = "Sharing the screen"
+
+
+class Stream:
+    """Capture, encoder and HTTP server. Knows nothing about Cast."""
+
+    READY_SEGMENTS = 3
+
+    def __init__(self, settings: Settings, bind: str, capture: str | None = None, source=None):
+        self._cleanup: list[Callable[[], None]] = []
+        try:
+            self._start(settings, bind, capture, source)
+        except BaseException:
+            self.stop()
+            raise
+
+    def _start(self, settings: Settings, bind: str, capture: str | None, source) -> None:
+        ffmpeg = find_ffmpeg()
+        capture = capture or pick_capture(ffmpeg, settings)
+        encoder = pick_encoder(ffmpeg, settings)
+        log.info("Capture: %s, encoder: %s", capture, encoder)
+
+        temp = tempfile.TemporaryDirectory(prefix="miboxcast-", ignore_cleanup_errors=True)
+        self._cleanup.append(temp.cleanup)
+        out_dir = Path(temp.name)
+
+        feeder = None
+        if settings.audio:
+            source = source or self._loopback()
+            if source:
+                feeder = AudioFeeder(source)
+                self._cleanup.append(feeder.stop)
+                feeder.start()
+
+        app_dir().mkdir(parents=True, exist_ok=True)
+        cmd = build_command(ffmpeg, capture, encoder, settings, out_dir, feeder)
+        self.encoder = Encoder(cmd, out_dir, app_dir() / "ffmpeg.log")
+        self._cleanup.append(self.encoder.stop)
+
+        self._server = StreamServer(out_dir, bind)
+        self._cleanup.append(self._server.stop)
+        self._server.start()
+        self.url = self._server.url(PLAYLIST)
+
+    @staticmethod
+    def _loopback() -> LoopbackSource | None:
+        try:
+            return LoopbackSource()
+        except Exception as err:  # no sound device, or a driver without loopback
+            log.warning("Sharing without sound: %s", err)
+            return None
+
+    def wait_ready(self, cancelled: threading.Event, timeout: float = 30) -> bool:
+        """Wait for enough segments. Returns False when cancelled."""
+        deadline = time.monotonic() + timeout
+        while self.encoder.segments_ready() < self.READY_SEGMENTS:
+            if cancelled.wait(0.1):
+                return False
+            if not self.encoder.running or time.monotonic() > deadline:
+                raise EncoderError(f"Screen capture did not start. {self.encoder.log_tail()}")
+        return True
+
+    def stop(self) -> None:
+        while self._cleanup:
+            step = self._cleanup.pop()
+            try:
+                step()
+            except Exception:
+                log.exception("Cleanup step failed")
+
+
+class Session:
+    """Starts and stops sharing in the background and reports state changes."""
+
+    def __init__(self, on_change: Callable[[State, str], None]):
+        self._on_change = on_change
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._lock = threading.Lock()
+        self.state = State.IDLE
+
+    def _set(self, state: State, message: str = "") -> None:
+        self.state = state
+        self._on_change(state, message)
+
+    def start(self, settings: Settings) -> None:
+        with self._lock:
+            if self._thread and self._thread.is_alive():
+                return
+            self._stop.clear()
+            self.state = State.STARTING
+            self._thread = threading.Thread(
+                target=self._run, args=(settings,), name="session", daemon=True
+            )
+            self._thread.start()
+
+    def stop(self, wait: bool = False) -> None:
+        self._stop.set()
+        thread = self._thread
+        if wait and thread:
+            thread.join(timeout=20)
+
+    def toggle(self, settings: Settings) -> None:
+        if self.state is State.IDLE:
+            self.start(settings)
+        else:
+            self.stop()
+
+    def wait(self, timeout: float | None = None) -> bool:
+        """Block until the session ends. Returns True when it has."""
+        if self._thread:
+            self._thread.join(timeout)
+            return not self._thread.is_alive()
+        return True
+
+    def _run(self, settings: Settings) -> None:
+        message = ""
+        receiver = stream = None
+        remote_stop = False
+        try:
+            self._set(State.STARTING, "Looking for the TV box")
+            receiver = Receiver(settings.device, settings.host)
+            if self._stop.is_set():
+                return
+            stream = Stream(settings, local_ip_for(receiver.host))
+            if not stream.wait_ready(self._stop):
+                return
+            receiver.play(stream.url, "Screen sharing")
+            self._set(State.LIVE, f"Sharing to {receiver.name}")
+            while not self._stop.wait(1):
+                if not stream.encoder.running:
+                    raise EncoderError(f"Screen capture stopped. {stream.encoder.log_tail()}")
+                if not receiver.still_playing():
+                    remote_stop = True
+                    message = "Stopped on the TV"
+                    break
+        except Exception as err:
+            log.exception("Session failed")
+            message = str(err) or type(err).__name__
+        finally:
+            if receiver:
+                receiver.close(quit_app=not remote_stop)
+            if stream:
+                stream.stop()
+            self._set(State.IDLE, message)

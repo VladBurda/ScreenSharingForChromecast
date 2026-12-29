@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "miboxcast"
+version = "0.1.0"
+description = "One-click wireless screen sharing from Windows to a Mi Box or any Chromecast device"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "pychromecast>=14.0",
+    "imageio-ffmpeg>=0.6",
+    "pystray>=0.19.5",
+    "pillow>=10",
+    "PyAudioWPatch>=0.2.12.7; platform_system == 'Windows'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+miboxcast = "miboxcast.cli:main"
+
+[project.gui-scripts]
+miboxcast-tray = "miboxcast.tray:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

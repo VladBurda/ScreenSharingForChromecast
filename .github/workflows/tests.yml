@@ -1,0 +1,32 @@
+name: tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .[dev]
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -v
+      - name: Installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Test-Path .venv\Scripts\miboxcast-tray.exe)) { throw "launcher missing" }
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\MiBoxCast.lnk")) { throw "shortcut missing" }
+          .venv\Scripts\miboxcast.exe check

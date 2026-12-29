@@ -1,0 +1,112 @@
+"""Finding the box and telling it what to play, over the Google Cast protocol."""
+
+from __future__ import annotations
+
+import logging
+import time
+from dataclasses import dataclass
+
+import pychromecast
+from pychromecast.error import PyChromecastError
+
+log = logging.getLogger(__name__)
+
+HLS_MIME = "application/x-mpegURL"
+
+
+class CastError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class Device:
+    name: str
+    model: str
+    host: str
+
+
+def _discover(settings_host: str = ""):
+    return pychromecast.get_chromecasts(
+        tries=2, timeout=10, known_hosts=[settings_host] if settings_host else None
+    )
+
+
+def list_devices(host: str = "") -> list[Device]:
+    casts, browser = _discover(host)
+    browser.stop_discovery()
+    return [Device(c.name or "?", c.model_name, c.cast_info.host) for c in casts]
+
+
+def choose(casts: list, name: str):
+    """Pick the box called `name`, or the only one there is."""
+    if not casts:
+        raise CastError(
+            "No TV box was found. Check that it is on and in the same network as this PC."
+        )
+    if name:
+        for cast in casts:
+            if (cast.name or "").casefold() == name.casefold():
+                return cast
+        found = ", ".join(sorted(c.name or "?" for c in casts))
+        raise CastError(f'"{name}" was not found. Available: {found}.')
+    if len(casts) > 1:
+        found = ", ".join(sorted(c.name or "?" for c in casts))
+        raise CastError(f"Several devices were found, choose one: {found}.")
+    return casts[0]
+
+
+class Receiver:
+    """A connected Cast device."""
+
+    def __init__(self, name: str = "", host: str = ""):
+        casts, self._browser = _discover(host)
+        try:
+            self._cast = choose(casts, name)
+            self._cast.wait(timeout=15)
+        except CastError:
+            self._browser.stop_discovery()
+            raise
+        except PyChromecastError as err:
+            self._browser.stop_discovery()
+            raise CastError(f"The TV box did not answer: {err}") from err
+        self.name = self._cast.name or "TV box"
+        self.host = self._cast.cast_info.host
+        self._session_id: int | None = None
+
+    def play(self, url: str, title: str) -> None:
+        media = self._cast.media_controller
+        try:
+            media.play_media(url, HLS_MIME, title=title, stream_type="LIVE")
+            media.block_until_active(timeout=20)
+        except PyChromecastError as err:
+            raise CastError(f"The TV box refused the stream: {err}") from err
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            status = media.status
+            if status.player_state in ("PLAYING", "BUFFERING", "PAUSED"):
+                self._session_id = status.media_session_id
+                return
+            if status.player_state == "IDLE" and status.idle_reason == "ERROR":
+                break
+            time.sleep(0.25)
+        raise CastError(
+            "The TV box could not open the stream. "
+            "Allow the program in Windows Firewall for private networks and try again."
+        )
+
+    def still_playing(self) -> bool:
+        """False once somebody stops the stream with the remote or opens another app."""
+        status = self._cast.media_controller.status
+        if status.media_session_id not in (None, self._session_id):
+            return False
+        return status.player_state != "IDLE" and self._cast.app_id is not None
+
+    def close(self, quit_app: bool = True) -> None:
+        try:
+            if quit_app:
+                self._cast.quit_app(timeout=5)
+        except PyChromecastError as err:
+            log.warning("Could not close the player on the TV box: %s", err)
+        finally:
+            self._cast.disconnect(timeout=5)
+            self._browser.stop_discovery()
