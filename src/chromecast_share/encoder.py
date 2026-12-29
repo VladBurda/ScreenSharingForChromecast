@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import shutil
 import subprocess
@@ -17,6 +18,10 @@ log = logging.getLogger(__name__)
 
 PLAYLIST = "live.m3u8"  # lists the segments
 MASTER = "master.m3u8"  # names the codecs, so that the player knows there is sound
+
+# A TV box plays several seconds behind. If the playlist reached back less than that, the
+# player would fall off its end, stall, jump forward and show its controls each time.
+WINDOW_SECONDS = 20
 
 # Tried in order. The hardware encoders keep the CPU free; libx264 always works.
 ENCODERS: dict[str, list[str]] = {
@@ -105,21 +110,23 @@ def build_command(
     cmd += video_args(encoder, settings)
     if feeder:
         cmd += ["-c:a", "aac", "-b:a", "160k", "-ac", "2", "-ar", "48000"]
+    # ffmpeg looks for "/" to find the folder of the init file, also on Windows.
+    folder = out_dir.as_posix()
     if settings.segment_type == "fmp4":
         segments = ["-hls_segment_type", "fmp4", "-hls_fmp4_init_filename", "init.mp4"]
-        segments += ["-hls_segment_filename", str(out_dir / "seg%06d.m4s")]
+        segments += ["-hls_segment_filename", f"{folder}/seg%06d.m4s"]
     else:
-        segments = ["-hls_segment_filename", str(out_dir / "seg%06d.ts")]
+        segments = ["-hls_segment_filename", f"{folder}/seg%06d.ts"]
     cmd += [
         "-f", "hls",
         "-hls_time", str(settings.segment_seconds),
-        "-hls_list_size", "6",
+        "-hls_list_size", str(math.ceil(WINDOW_SECONDS / settings.segment_seconds)),
         "-hls_delete_threshold", "6",
         # temp_file: a segment gets its final name only when it is complete.
         "-hls_flags", "delete_segments+independent_segments+omit_endlist+temp_file",
         "-master_pl_name", MASTER,
         *segments,
-        str(out_dir / PLAYLIST),
+        f"{folder}/{PLAYLIST}",
     ]  # fmt: skip
     return cmd
 
