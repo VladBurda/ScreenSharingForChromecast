@@ -88,7 +88,8 @@ def test_stream_has_picture_and_sound_of_equal_length(tmp_path, caplog):
         h, m, s = re.findall(r"time=(\d+):(\d+):([\d.]+)", err)[-1]
         return int(h) * 3600 + int(m) * 60 + float(s)
 
-    assert seconds("v") >= 2.5
+    # The stream counts as ready at three segments, less a frame or two of rounding.
+    assert seconds("v") >= 3 * Settings().segment_seconds - 0.1
     assert abs(seconds("v") - seconds("a")) < 0.3
 
 
