@@ -93,6 +93,7 @@ class Receiver:
 
     def play(self, url: str, title: str) -> None:
         media = self._cast.media_controller
+        previous = self._session_id  # still reported for a moment after a change of stream
         try:
             load(media, url, title)
         except PyChromecastError as err:
@@ -100,6 +101,9 @@ class Receiver:
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
             status = media.status
+            if previous is not None and status.media_session_id == previous:
+                time.sleep(0.25)
+                continue
             if status.player_state in ("PLAYING", "BUFFERING", "PAUSED"):
                 self._session_id = status.media_session_id
                 return

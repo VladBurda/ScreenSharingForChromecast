@@ -47,4 +47,7 @@ class Settings:
     def save(self, path: Path | None = None) -> None:
         path = path or app_dir() / "settings.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(asdict(self), indent=2, ensure_ascii=False), encoding="utf-8")
+        # Only what the user changed, so that better defaults in a new version take effect.
+        defaults = asdict(Settings())
+        changed = {k: v for k, v in asdict(self).items() if v != defaults[k]}
+        path.write_text(json.dumps(changed, indent=2, ensure_ascii=False), encoding="utf-8")

@@ -7,6 +7,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from enum import Enum
 from pathlib import Path
 
@@ -111,12 +112,15 @@ class Session:
     def __init__(self, on_change: Callable[[State, str], None]):
         self._on_change = on_change
         self._stop = threading.Event()
+        self._reload = threading.Event()
+        self._settings = Settings()
         self._thread: threading.Thread | None = None
         self._lock = threading.Lock()
         self.state = State.IDLE
 
     def _set(self, state: State, message: str = "") -> None:
         self.state = state
+        log.info("%s %s", state.name, message)
         self._on_change(state, message)
 
     def start(self, settings: Settings) -> None:
@@ -124,10 +128,10 @@ class Session:
             if self._thread and self._thread.is_alive():
                 return
             self._stop.clear()
+            self._reload.clear()
+            self._settings = replace(settings)  # later changes arrive through restart()
             self.state = State.STARTING
-            self._thread = threading.Thread(
-                target=self._run, args=(settings,), name="session", daemon=True
-            )
+            self._thread = threading.Thread(target=self._run, name="session", daemon=True)
             self._thread.start()
 
     def stop(self, wait: bool = False) -> None:
@@ -144,7 +148,13 @@ class Session:
 
     def restart(self, settings: Settings) -> None:
         """Apply changed settings to a running session. Does nothing when idle."""
-        if self.state is not State.IDLE:
+        if self.state is State.IDLE:
+            return
+        if (settings.device, settings.host) == (self._settings.device, self._settings.host):
+            # Same TV box: keep its player open and only swap the stream.
+            self._settings = replace(settings)
+            self._reload.set()
+        else:
             self.stop(wait=True)
             self.start(settings)
 
@@ -155,27 +165,28 @@ class Session:
             return not self._thread.is_alive()
         return True
 
-    def _run(self, settings: Settings) -> None:
+    def _run(self) -> None:
         message = ""
         receiver = stream = None
         remote_stop = False
         try:
             self._set(State.STARTING, "Looking for the TV box")
-            receiver = Receiver(settings.device, settings.host)
-            if self._stop.is_set():
-                return
-            stream = Stream(settings, local_ip_for(receiver.host))
-            if not stream.wait_ready(self._stop):
-                return
-            receiver.play(stream.url, "Screen sharing")
-            self._set(State.LIVE, f"Sharing to {receiver.name}")
-            while not self._stop.wait(1):
-                if not stream.encoder.running:
-                    raise EncoderError(f"Screen capture stopped. {stream.encoder.log_tail()}")
-                if not receiver.still_playing():
+            receiver = Receiver(self._settings.device, self._settings.host)
+            while not self._stop.is_set():
+                self._reload.clear()
+                stream = Stream(self._settings, local_ip_for(receiver.host))
+                if not stream.wait_ready(self._stop):
+                    return
+                receiver.play(stream.url, "Screen sharing")
+                self._set(State.LIVE, f"Sharing to {receiver.name}")
+                if not self._watch(stream, receiver):
                     remote_stop = True
                     message = "Stopped on the TV"
-                    break
+                    return
+                if self._reload.is_set() and not self._stop.is_set():
+                    self._set(State.STARTING, "Applying the change")
+                    # The old stream goes first: it owns the sound device and the mute.
+                    stream.stop()
         except Exception as err:
             log.exception("Session failed")
             message = str(err) or type(err).__name__
@@ -185,3 +196,12 @@ class Session:
             if stream:
                 stream.stop()
             self._set(State.IDLE, message)
+
+    def _watch(self, stream: Stream, receiver: Receiver) -> bool:
+        """Block while sharing goes on. Returns False when it was ended on the TV."""
+        while not self._stop.wait(0.5) and not self._reload.is_set():
+            if not stream.encoder.running:
+                raise EncoderError(f"Screen capture stopped. {stream.encoder.log_tail()}")
+            if not receiver.still_playing():
+                return False
+        return True

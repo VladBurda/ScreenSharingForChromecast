@@ -99,11 +99,13 @@ class FakeReceiver:
     def __init__(self, name, host):
         self.name, self.host = name, "127.0.0.1"
         self.playing, self.url, self.closed = True, None, None
+        self.urls = []
         FakeReceiver.instances.append(self)
 
     def play(self, url, title):
         assert get(url)[0].startswith(b"#EXTM3U")
         self.url = url
+        self.urls.append(url)
 
     def still_playing(self):
         return self.playing
@@ -160,3 +162,23 @@ def test_missing_sound_device_does_not_stop_the_picture():
         assert stream.wait_ready(threading.Event())
     finally:
         stream.stop()
+
+
+def test_changed_setting_swaps_the_stream_and_keeps_the_player(monkeypatch):
+    monkeypatch.setattr(session_module, "Receiver", FakeReceiver)
+    monkeypatch.setattr(session_module, "pick_capture", lambda *_: "test")
+    live = threading.Semaphore(0)
+    session = Session(lambda state, _: live.release() if state is State.LIVE else None)
+    settings = Settings(audio=False)
+    before = len(FakeReceiver.instances)
+    session.start(settings)
+    assert live.acquire(timeout=40)
+    settings.fps = 24  # the tray changes its own object, then asks for a restart
+    session.restart(settings)
+    assert live.acquire(timeout=40)
+    receiver = FakeReceiver.instances[-1]
+    session.stop(wait=True)
+    assert len(FakeReceiver.instances) == before + 1
+    assert len(set(receiver.urls)) == 2
+    with pytest.raises(OSError):
+        get(receiver.urls[0])

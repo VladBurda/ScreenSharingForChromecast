@@ -49,7 +49,7 @@ covers the firewall, the taskbar button and what to do when something does not w
 | Right-click the tray icon | Everything in one menu: start or stop, TV box, screen, sound, exit |
 
 With several monitors the main one is shared until you choose another. A change made while
-sharing reconnects the TV box, which takes a few seconds.
+sharing interrupts the picture for a few seconds.
 
 The tray icon is grey when idle, orange while connecting and red while sharing.
 
