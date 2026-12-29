@@ -1,6 +1,6 @@
 # Chromecast Screen Share
 
-[![tests](https://github.com/VladBurda/ScreenSharingForChromecast/actions/workflows/tests.yml/badge.svg)](https://github.com/VladBurda/ScreenSharingForChromecast/actions/workflows/tests.yml)
+[![tests](https://github.com/VladBurda/ScreenSharingforMiBox4/actions/workflows/tests.yml/badge.svg)](https://github.com/VladBurda/ScreenSharingforMiBox4/actions/workflows/tests.yml)
 
 Share the whole Windows screen, with sound, to a TV over Wi-Fi. Click the taskbar button
 to start and click it again to stop. Nothing has to be installed on the TV box, because
@@ -31,8 +31,8 @@ device in its Cast menu, it should work here.
 You need Windows 10 or 11 and [Python 3.11+](https://www.python.org/downloads/).
 
 ```powershell
-git clone https://github.com/VladBurda/ScreenSharingForChromecast.git
-cd ScreenSharingForChromecast
+git clone https://github.com/VladBurda/ScreenSharingforMiBox4.git
+cd ScreenSharingforMiBox4
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ```
 
@@ -90,6 +90,8 @@ the menu. You can also create it yourself with only the fields you need:
 | `max_height` | `1080` | Larger screens are scaled down to this height |
 | `bitrate_kbps` | `8000` | Lower it if the picture stutters |
 | `monitor` | `""` | Display to share, as listed by `chromecast-share screens`. Empty means the main one |
+| `segment_seconds` | `1.0` | Length of one piece of video. `0.5` lowers the delay a little |
+| `live_delay` | `0` | Experimental: seconds the TV stays behind the newest piece. `0` lets the TV decide |
 | `audio` | `true` | Share the system sound |
 | `audio_offset_ms` | `0` | Raise it if the sound is ahead of the picture |
 

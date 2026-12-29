@@ -16,7 +16,6 @@ from .monitors import Monitor
 log = logging.getLogger(__name__)
 
 PLAYLIST = "live.m3u8"
-SEGMENT_SECONDS = 1
 
 # Tried in order. The hardware encoders keep the CPU free; libx264 always works.
 ENCODERS: dict[str, list[str]] = {
@@ -71,7 +70,7 @@ def capture_args(kind: str, settings: Settings, monitor: Monitor | None = None) 
 
 def video_args(encoder: str, settings: Settings) -> list[str]:
     rate = f"{settings.bitrate_kbps}k"
-    gop = str(settings.fps * SEGMENT_SECONDS)
+    gop = str(max(1, round(settings.fps * settings.segment_seconds)))
     # Never enlarge, and keep both sides even because H.264 4:2:0 requires it.
     scale = f"scale=-2:'trunc(min({settings.max_height},ih)/2)*2',format=yuv420p"
     return [
@@ -107,7 +106,7 @@ def build_command(
         cmd += ["-c:a", "aac", "-b:a", "160k", "-ac", "2", "-ar", "48000"]
     cmd += [
         "-f", "hls",
-        "-hls_time", str(SEGMENT_SECONDS),
+        "-hls_time", str(settings.segment_seconds),
         "-hls_list_size", "6",
         "-hls_delete_threshold", "6",
         # temp_file: a segment gets its final name only when it is complete.

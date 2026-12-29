@@ -22,6 +22,8 @@ class Settings:
     max_height: int = 1080
     bitrate_kbps: int = 8000
     monitor: str = ""  # Windows name of the display to share; empty means the main one
+    segment_seconds: float = 1.0  # length of one piece of video; shorter means less delay
+    live_delay: float = 0.0  # seconds the TV stays behind the newest piece; 0 lets it decide
     audio: bool = True
     audio_offset_ms: int = 0  # positive values play the sound later
 
@@ -35,7 +37,11 @@ class Settings:
         if not isinstance(raw, dict):
             return cls()
         known = {f.name: type(f.default) for f in fields(cls)}
-        # A hand-edited file with a wrong type falls back to the default for that field.
+        # In a hand-edited file "1" is a fine way to write 1.0.
+        raw = {
+            k: float(v) if known.get(k) is float and type(v) is int else v for k, v in raw.items()
+        }
+        # A value of a wrong type falls back to the default for that field.
         return cls(**{k: v for k, v in raw.items() if k in known and type(v) is known[k]})
 
     def save(self, path: Path | None = None) -> None:

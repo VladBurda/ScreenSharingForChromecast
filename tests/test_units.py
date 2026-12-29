@@ -9,6 +9,7 @@ from chromecast_share.cast import CastError, choose
 from chromecast_share.config import Settings
 from chromecast_share.encoder import capture_args
 from chromecast_share.monitors import Monitor, choose_monitor
+from chromecast_share.server import with_live_delay
 
 
 def frames(value: int, count: int) -> bytes:
@@ -93,3 +94,16 @@ def test_monitor_choice_reaches_both_capture_methods():
     gdi = capture_args("gdigrab", Settings(), left)
     assert gdi[gdi.index("-offset_x") + 1] == "-1920"
     assert gdi[gdi.index("-video_size") + 1] == "1920x1080"
+
+
+def test_live_delay_tags_follow_the_header():
+    out = with_live_delay(b"#EXTM3U\n#EXT-X-VERSION:6\n", 1.5).decode().splitlines()
+    assert out[0] == "#EXTM3U" and out[-1] == "#EXT-X-VERSION:6"
+    assert "#EXT-X-START:TIME-OFFSET=-1.500,PRECISE=YES" in out
+    assert with_live_delay(b"", 1.5) == b""
+
+
+def test_whole_numbers_are_accepted_for_fractions(tmp_path):
+    path = tmp_path / "s.json"
+    path.write_text('{"live_delay": 2, "fps": 24}')
+    assert Settings.load(path) == Settings(live_delay=2.0, fps=24)

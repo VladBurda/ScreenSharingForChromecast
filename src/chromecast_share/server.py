@@ -21,6 +21,22 @@ def local_ip_for(host: str) -> str:
         return sock.getsockname()[0]
 
 
+def with_live_delay(playlist: bytes, seconds: float) -> bytes:
+    """Ask the player to stay `seconds` behind the newest segment.
+
+    Players otherwise keep three target durations of distance, and a target duration
+    cannot be shorter than one second. ffmpeg has no option for either tag.
+    """
+    head, newline, rest = playlist.partition(b"\n")
+    if head.strip() != b"#EXTM3U":
+        return playlist
+    tags = (
+        f"#EXT-X-SERVER-CONTROL:HOLD-BACK={seconds:.3f}\n"
+        f"#EXT-X-START:TIME-OFFSET=-{seconds:.3f},PRECISE=YES\n"
+    )
+    return head + newline + tags.encode() + rest
+
+
 class StreamServer:
     """Serves one directory under a random path.
 
@@ -28,7 +44,7 @@ class StreamServer:
     secret that is new for every session and only goes to the chosen box.
     """
 
-    def __init__(self, directory: Path, bind: str):
+    def __init__(self, directory: Path, bind: str, live_delay: float = 0.0):
         self.token = secrets.token_urlsafe(16)
         prefix = f"/{self.token}/"
 
@@ -43,6 +59,8 @@ class StreamServer:
                 if path.startswith(prefix) and _FILE_NAME.fullmatch(name):
                     try:
                         body = (directory / name).read_bytes()
+                        if live_delay > 0 and name.endswith(".m3u8"):
+                            body = with_live_delay(body, live_delay)
                     except OSError:
                         pass
                 self.send_response(HTTPStatus.OK if body is not None else HTTPStatus.NOT_FOUND)
