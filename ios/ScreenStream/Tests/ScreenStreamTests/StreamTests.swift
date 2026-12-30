@@ -130,7 +130,7 @@ final class StreamTests: XCTestCase {
 
         // The tone lasts one second, about three seconds after the picture begins.
         let silence = try run("ffmpeg", "-i", copy.path, "-map", "0:a", "-af", "silencedetect=n=-40dB:d=0.3", "-f", "null", "-")
-        let times = silence.matches(of: /silence_(?:start|end): ([-\d.]+)/).compactMap { Double($0.1) }
+        let times = silence.matches(of: #/silence_(?:start|end): ([-\d.]+)/#).compactMap { Double($0.1) }
         guard times.count >= 3 else { return XCTFail(silence) }
         XCTAssertEqual(times[1], 3, accuracy: 0.25, silence)
         XCTAssertEqual(times[2] - times[1], 1, accuracy: 0.1, silence)
@@ -176,7 +176,7 @@ final class StreamTests: XCTestCase {
         XCTAssertEqual(Set(zip(times.dropFirst(), times).map(-)), [1024])
 
         let silence = try run("ffmpeg", "-i", joined.path, "-map", "0:a", "-af", "silencedetect=n=-40dB:d=0.3", "-f", "null", "-")
-        let edges = silence.matches(of: /silence_(?:start|end): ([-\d.]+)/).compactMap { Double($0.1) }
+        let edges = silence.matches(of: #/silence_(?:start|end): ([-\d.]+)/#).compactMap { Double($0.1) }
         guard edges.count >= 3 else { return XCTFail(silence) }
         XCTAssertEqual(edges[1], 1, accuracy: 0.05, silence)
         XCTAssertEqual(edges[2], 2, accuracy: 0.05, silence)

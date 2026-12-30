@@ -35,10 +35,12 @@ jobs:
           plutil -p ipa/Payload/ChromecastScreenShare.app/Info.plist
           ls -lR ipa/Payload | head -60
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: ipa
           path: ios/ChromecastScreenShare.ipa
       - name: Start it in the simulator
+        if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           xcodebuild build -project ChromecastShare.xcodeproj -scheme ChromecastShare \
