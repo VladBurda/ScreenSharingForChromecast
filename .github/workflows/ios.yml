@@ -1,0 +1,66 @@
+name: ios
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+permissions:
+  contents: read
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+defaults:
+  run:
+    working-directory: ios
+jobs:
+  stream:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: which ffmpeg || brew install ffmpeg
+      - run: swift test --package-path ScreenStream
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: which xcodegen || brew install xcodegen
+      - run: xcodegen generate
+      - name: Build for a phone, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild build -project ChromecastShare.xcodeproj -scheme ChromecastShare \
+            -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO | tee build.log | grep -E 'error|warning: |BUILD' || { tail -40 build.log; exit 1; }
+          mkdir -p ipa/Payload
+          cp -R build/Build/Products/Release-iphoneos/ChromecastScreenShare.app ipa/Payload/
+          (cd ipa && zip -qr ../ChromecastScreenShare.ipa Payload)
+          plutil -p ipa/Payload/ChromecastScreenShare.app/Info.plist
+          ls -lR ipa/Payload | head -60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: ios/ChromecastScreenShare.ipa
+      - name: Start it in the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build -project ChromecastShare.xcodeproj -scheme ChromecastShare \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            ARCHS=arm64 | grep -E 'error|BUILD'
+          phone=$(xcrun simctl create test 'iPhone 17')
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl install "$phone" build/Build/Products/Debug-iphonesimulator/ChromecastScreenShare.app
+          mkdir -p screenshots
+          for language in en uk; do
+            xcrun simctl launch --terminate-running-process "$phone" io.github.vladburda.chromecastshare \
+              -AppleLanguages "($language)"
+            sleep 15
+            xcrun simctl io "$phone" screenshot "screenshots/$language.png"
+          done
+          # Fails when the app has crashed in the meantime.
+          xcrun simctl spawn "$phone" launchctl list | grep io.github.vladburda.chromecastshare
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: ios/screenshots

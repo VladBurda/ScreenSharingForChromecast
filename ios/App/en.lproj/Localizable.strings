@@ -1,0 +1,17 @@
+"share" = "Share the screen";
+"stop" = "Stop";
+"choose_tv" = "TV box";
+"searching" = "Looking for TV boxes…";
+"searching_help" = "The TV box must be on and in the same Wi-Fi network. If it does not appear, check Settings → Apps → Screen Share → Local Network.";
+"share_sound" = "Share sound";
+"ready" = "Everything on the screen will be visible on the TV, including notifications.";
+"connecting" = "Connecting…";
+"sharing %@" = "Sharing to %@.\nThe TV is a few seconds behind.";
+"sharing_silent %@" = "Sharing to %@ without sound.\nThe TV is a few seconds behind.";
+"stopped_on_tv" = "Sharing was ended on the TV.";
+"capture_ended" = "iOS ended the screen capture. This also happens when the screen locks.";
+"error_no_tv" = "The TV box was not found. Check that it is on and in the same Wi-Fi network.";
+"error_connect" = "The TV box did not answer. Check that it is on and in the same Wi-Fi network.";
+"error_refused" = "The TV box did not play the picture. Try again. If it keeps happening, turn off VPN on the phone.";
+"error_capture" = "The screen capture did not start.";
+"Show the screen on the TV" = "Show the screen on the TV";

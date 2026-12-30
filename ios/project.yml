@@ -1,0 +1,57 @@
+# The Xcode project is generated from this file: xcodegen generate
+name: ChromecastShare
+options:
+  deploymentTarget:
+    iOS: "27.0"
+packages:
+  ScreenStream:
+    path: ScreenStream
+  GoogleCast:
+    url: https://github.com/googlecast/google-cast-ios-sdk
+    exactVersion: 4.8.6
+targets:
+  ChromecastShare:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: ScreenStream
+      - package: GoogleCast
+        product: GoogleCastStatic
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.vladburda.chromecastshare
+      PRODUCT_NAME: ChromecastScreenShare
+      MARKETING_VERSION: 0.1.0
+      CURRENT_PROJECT_VERSION: 1
+      SWIFT_VERSION: "5.0"
+      TARGETED_DEVICE_FAMILY: "1,2"
+      OTHER_LDFLAGS: [-ObjC, -lc++]
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Screen Share
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, uk]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Without this iOS ends the capture as soon as another app is opened.
+        UIBackgroundModes: [screen-capture]
+        NSScreenCaptureUsageDescription: The screen is shown on your TV.
+        NSLocalNetworkUsageDescription: Needed to find the TV box and to send it the picture.
+        # CC1AD845 is Google's Default Media Receiver.
+        NSBonjourServices: [_googlecast._tcp, _CC1AD845._googlecast._tcp]
+schemes:
+  ChromecastShare:
+    build:
+      targets:
+        ChromecastShare: all
