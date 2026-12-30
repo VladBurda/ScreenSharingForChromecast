@@ -1,3 +1,6 @@
+// The simulator has no ScreenCaptureKit, see SimulatorCapture.swift.
+#if !targetEnvironment(simulator)
+
 import ScreenCaptureKit
 import ScreenStream
 
@@ -115,3 +118,5 @@ final class ScreenCapture: NSObject, SCStreamDelegate, SCStreamOutput {
         feed.show(picture, crop: crop)
     }
 }
+
+#endif

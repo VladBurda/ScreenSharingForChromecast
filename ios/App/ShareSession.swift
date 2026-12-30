@@ -1,7 +1,6 @@
 import GoogleCast
 import Observation
 import OSLog
-import ScreenCaptureKit
 import ScreenStream
 import UIKit
 
@@ -17,7 +16,7 @@ final class ShareSession {
     static let shared = ShareSession()
 
     private static let bitrate = 8_000_000
-    private static let log = Logger(subsystem: "io.github.vladburda.chromecastshare", category: "session")
+    private nonisolated static let log = Logger(subsystem: "io.github.vladburda.chromecastshare", category: "session")
 
     private(set) var state = State.idle(message: nil)
 
@@ -59,7 +58,7 @@ final class ShareSession {
         guard let filter else { return end(nil) }
 
         let stream = LiveStream(withAudio: withSound, bitrate: Self.bitrate)
-        let server = try StreamServer(file: stream.file)
+        let server = try StreamServer { stream.file($0) }
         cleanup.append(server.stop)
         try await server.start()
 

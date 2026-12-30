@@ -90,9 +90,14 @@ final class StreamTests: XCTestCase {
         sound.start()
         feed.start()
         try await Task.sleep(for: .seconds(4))
-        let second = try tone(seconds: 1)
-        sound.queue.sync { sound.append(second, endUs: HostClock.nowUs) }
-        try await Task.sleep(for: .seconds(5))
+        let begin = HostClock.nowUs
+        for i in 1...100 { // one second, in small pieces and in real time
+            let piece = try tone(seconds: 0.01)
+            let endUs = begin + Int64(i) * 10_000
+            try await Task.sleep(for: .microseconds(max(0, endUs - HostClock.nowUs)))
+            sound.queue.sync { sound.append(piece, endUs: endUs) }
+        }
+        try await Task.sleep(for: .seconds(4))
         XCTAssertTrue(stream.isReady)
 
         let (master, response) = try await URLSession.shared.data(from: url)
@@ -128,11 +133,11 @@ final class StreamTests: XCTestCase {
         XCTAssertEqual(counts.first, 0, "B-frames")
         XCTAssertGreaterThan(counts.last ?? 0, 180, frames)
 
-        // The tone lasts one second, about three seconds after the picture begins.
+        // The tone lasts one second, about four seconds after the picture begins.
         let silence = try run("ffmpeg", "-i", copy.path, "-map", "0:a", "-af", "silencedetect=n=-40dB:d=0.3", "-f", "null", "-")
         let times = silence.matches(of: #/silence_(?:start|end): ([-\d.]+)/#).compactMap { Double($0.1) }
         guard times.count >= 3 else { return XCTFail(silence) }
-        XCTAssertEqual(times[1], 3, accuracy: 0.25, silence)
+        XCTAssertEqual(times[1], 4, accuracy: 0.25, silence)
         XCTAssertEqual(times[2] - times[1], 1, accuracy: 0.1, silence)
 
         // Whoever does not know the address gets nothing.
@@ -171,7 +176,7 @@ final class StreamTests: XCTestCase {
         try data.write(to: joined)
         let packets = try run(
             "ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "packet=pts", "-of", "csv=p=0", joined.path)
-        let times = packets.split(whereSeparator: { !$0.isNumber && $0 != "-" }).compactMap { Int($0) }
+        let times = packets.split(separator: "\n").compactMap { Int($0.trimmingCharacters(in: [" ", ","])) }
         XCTAssertGreaterThan(times.count, 130)
         XCTAssertEqual(Set(zip(times.dropFirst(), times).map(-)), [1024])
 
