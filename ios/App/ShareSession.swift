@@ -70,7 +70,9 @@ final class ShareSession {
         cleanup.append(feed.stop)
         let sound = withSound ? try SoundEncoder(stream: stream) : nil
         if let sound { cleanup.append(sound.stop) }
-        let capture = try ScreenCapture(filter: filter, feed: feed, sound: sound) { [weak self] error in
+        let capture = try ScreenCapture(
+            filter: filter, longestSide: Self.longestSide, feed: feed, sound: sound
+        ) { [weak self] error in
             Self.log.info("Capture ended: \(error)")
             Task { @MainActor in self?.end(String(localized: "capture_ended")) }
         }
@@ -96,6 +98,11 @@ final class ShareSession {
         UIApplication.shared.isIdleTimerDisabled = true
         cleanup.append { UIApplication.shared.isIdleTimerDisabled = false }
         state = .live(box: box.friendlyName ?? "TV", sound: withSound)
+    }
+
+    private static var longestSide: Int {
+        let screens = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen }
+        return screens.map { Int(max($0.nativeBounds.width, $0.nativeBounds.height)) }.max() ?? 1920
     }
 
     private func end(_ message: String?) {

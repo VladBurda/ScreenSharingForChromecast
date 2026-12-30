@@ -10,13 +10,6 @@ defaults:
   run:
     working-directory: ios
 jobs:
-  stream:
-    runs-on: macos-26
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - run: which ffmpeg || brew install ffmpeg
-      - run: swift test --package-path ScreenStream
   app:
     runs-on: xcode-27
     timeout-minutes: 40
@@ -24,9 +17,13 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
-      - run: which xcodegen || brew install xcodegen
+      # One job for everything, because GitHub is often short of these machines.
+      - run: brew install ffmpeg xcodegen
+      - run: swift test --package-path ScreenStream
       - run: xcodegen generate
+        if: ${{ !cancelled() }}
       - name: Build for a phone, unsigned
+        if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           xcodebuild build -project ChromecastShare.xcodeproj -scheme ChromecastShare \

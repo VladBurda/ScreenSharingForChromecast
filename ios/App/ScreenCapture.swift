@@ -48,18 +48,15 @@ extension ScreenPicker: SCContentSharingPickerObserver {
 
 /// Captures the screen and the sound of the whole phone.
 final class ScreenCapture: NSObject, SCStreamDelegate, SCStreamOutput {
-    /// Fits an upright and a sideways phone at full TV resolution, so that turning the phone
-    /// needs no new capture. The empty part is cut off again.
-    private static let side = 1920
-
     private let feed: ScreenFeed
     private let sound: SoundEncoder?
     private let onStopped: @Sendable (Error) -> Void
     private var stream: SCStream?
 
-    /// `onStopped` is called when iOS or the user ends the capture outside this app.
+    /// `longestSide` of the screen, in pixels. `onStopped` is called when iOS or the user ends
+    /// the capture outside this app.
     init(
-        filter: SCContentFilter, feed: ScreenFeed, sound: SoundEncoder?,
+        filter: SCContentFilter, longestSide: Int, feed: ScreenFeed, sound: SoundEncoder?,
         onStopped: @escaping @Sendable (Error) -> Void
     ) throws {
         self.feed = feed
@@ -68,11 +65,12 @@ final class ScreenCapture: NSObject, SCStreamDelegate, SCStreamOutput {
         super.init()
 
         let options = SCStreamConfiguration()
-        options.width = Self.side
-        options.height = Self.side
-        options.scalesToFit = true
-        options.preservesAspectRatio = true
-        options.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+        // A square fits an upright and a sideways phone at full TV resolution, so that turning
+        // the phone needs no new capture. The empty part is cut off again. iOS makes the
+        // picture smaller if necessary, but not larger.
+        let side = min(1920, longestSide)
+        options.width = side
+        options.height = side
         if sound != nil {
             options.capturesAudio = true
             options.sampleRate = 48_000
