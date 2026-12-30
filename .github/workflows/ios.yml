@@ -33,7 +33,6 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/ChromecastScreenShare.app ipa/Payload/
           (cd ipa && zip -qr ../ChromecastScreenShare.ipa Payload)
           plutil -p ipa/Payload/ChromecastScreenShare.app/Info.plist
-          ls -lR ipa/Payload | head -60
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
