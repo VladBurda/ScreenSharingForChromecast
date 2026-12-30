@@ -43,17 +43,19 @@ position that the box reports:
 The contract above carries over. The Python code does not run in a mobile app, so capture
 and the user interface have to be written natively.
 
-| Part | Android, in `android/` | iOS, planned |
+| Part | Android, in `android/` | iOS, in `ios/` |
 | --- | --- | --- |
-| Screen | `ScreenCapture.kt`: `MediaProjection` | ReplayKit broadcast extension |
-| Sound | `SoundCapture.kt`: playback capture | ReplayKit broadcast extension |
-| Encoding | `MediaCodec` | VideoToolbox |
-| Finding and controlling the box | `TvPlayer.kt`: Google Cast SDK | Google Cast SDK |
-| HLS files and HTTP server | the `stream` module | same behaviour as `server.py` |
+| Screen | `ScreenCapture.kt`: `MediaProjection` | `ScreenCapture.swift`: ScreenCaptureKit |
+| Sound | `SoundCapture.kt`: playback capture | `ScreenCapture.swift`: ScreenCaptureKit |
+| Encoding | `MediaCodec` | `VideoEncoder.swift`, `SoundEncoder.swift`: VideoToolbox and AVFAudio |
+| Finding and controlling the box | `TvPlayer.kt`: Google Cast SDK | `TvFinder.swift`, `TvPlayer.swift`: Google Cast SDK |
+| HLS files and HTTP server | the `stream` module | the `ScreenStream` package |
 
-On Android the segments are written by our own code and stay in memory, so no ffmpeg is
-needed. Android sends a new picture only when the screen changes, so `FramePainter.kt` repeats
-the last one 30 times per second. Otherwise a still screen would stop the stream.
+On both systems the segments are written by our own code and stay in memory, so no ffmpeg is
+needed. Both send a new picture only when the screen changes, so `FramePainter.kt` and
+`ScreenFeed.swift` repeat the last one 30 times per second. Otherwise a still screen would stop
+the stream.
 
-iOS is the harder one, because screen capture runs in a separate extension process with
-tight memory limits.
+iOS 27 is the oldest supported version, because it is the first one in which an app can capture
+the whole screen by itself. Before that, the capture had to run in a separate broadcast
+extension with tight memory limits, a way that Apple has since deprecated.

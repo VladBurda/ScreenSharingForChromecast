@@ -10,6 +10,8 @@ the program uses the Chromecast (Google Cast) receiver that is already built int
 
 **Android app (new, not yet tried on a TV): [English](docs/android.md) · [Українською](docs/android.uk.md)**
 
+**iPhone app (new, not yet tried on a real phone): [English](docs/ios.md) · [Українською](docs/ios.uk.md)**
+
 > Status: early version. Picture and sound work on a Mi Box 4. Other devices have not been
 > tried yet.
 
@@ -76,8 +78,8 @@ flowchart LR
 - **Privacy:** the stream stays in the local network, under a random address that changes
   every session. It is plain HTTP, so use it only in networks you trust.
 
-[docs/architecture.md](docs/architecture.md) describes the modules and what an Android or
-iOS version can reuse.
+[docs/architecture.md](docs/architecture.md) describes the modules and how the Android and
+iOS apps relate to them.
 
 ## Settings
 
