@@ -14,7 +14,7 @@
 
 1. Install [Python 3.11 or newer](https://www.python.org/downloads/).
 2. Get the program: press **Code → Download ZIP** on GitHub and unpack it, or run
-   `git clone https://github.com/VladBurda/ScreenSharingforMiBox4.git`.
+   `git clone https://github.com/VladBurda/ScreenSharingForChromecast.git`.
 3. Open the folder in File Explorer, type `powershell` in the address bar and press Enter.
 4. Run:
 

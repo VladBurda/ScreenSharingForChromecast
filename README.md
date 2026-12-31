@@ -1,6 +1,6 @@
 # Chromecast Screen Share
 
-[![tests](https://github.com/VladBurda/ScreenSharingforMiBox4/actions/workflows/tests.yml/badge.svg)](https://github.com/VladBurda/ScreenSharingforMiBox4/actions/workflows/tests.yml)
+[![tests](https://github.com/VladBurda/ScreenSharingForChromecast/actions/workflows/tests.yml/badge.svg)](https://github.com/VladBurda/ScreenSharingForChromecast/actions/workflows/tests.yml)
 
 Share the whole Windows screen, with sound, to a TV over Wi-Fi. Click the taskbar button
 to start and click it again to stop. Nothing has to be installed on the TV box, because
@@ -31,8 +31,8 @@ device in its Cast menu, it should work here.
 You need Windows 10 or 11 and [Python 3.11+](https://www.python.org/downloads/).
 
 ```powershell
-git clone https://github.com/VladBurda/ScreenSharingforMiBox4.git
-cd ScreenSharingforMiBox4
+git clone https://github.com/VladBurda/ScreenSharingForChromecast.git
+cd ScreenSharingForChromecast
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ```
 
